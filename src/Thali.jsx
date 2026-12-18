@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react'
 import { Check, Plus, CookingPot, Truck, Flame, Scale, Wheat, Leaf, ShieldCheck, CircleCheck, RotateCw, Droplet, ArrowUpRight, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
 import useSpin, { chapters } from './useSpin.js'
-import { kitchen, money, menu, thaliItems } from './menuData.js'
+import { kitchen, money, menu, menuIndex, thaliItems } from './menuData.js'
 
 const sheets = {
   classics: ['drumstick', 'tomato', 'beans', 'rice', 'chapati', 'appalam', 'curd', 'kurma', 'pickle'],
@@ -119,6 +119,31 @@ export function Tags() {
     {tags.map(([Icon, label]) => <span className="inline-flex items-center gap-1" key={label}><Icon size={14} />{label}</span>)}
   </div>
 }
+function MealDetails({ day }) {
+  const info = kitchen.mealDetails[day.day] || {}
+  const items = [day.rice, day.main, day.broth, day.veg, day.bread, day.sides]
+  if (day.sweet) items.push(day.bonus)
+  const metrics = [['kcal', 'kcal'], ['protein', 'g protein'], ['carbs', 'g carbs'], ['fat', 'g fat']]
+  const portions = items.filter(d => d.nutrition?.portion)
+  return <details className="meal-details">
+    <summary className="flex items-center gap-2"><Scale size={16}/>Portions, nutrition & allergens</summary>
+    <div>
+      <b>{day.day}’s standard thali</b>
+      {metrics.every(([key]) => info[key] != null) &&
+        <p>{metrics.map(([key, unit]) => info[key] + ' ' + unit).join(' · ')}</p>}
+      {portions.length > 0 && <dl>{portions.map(d =>
+        <div key={d.name} className="flex justify-between gap-2">
+          <dt>{sentenceCase(d.name)}</dt><dd>{d.nutrition.portion}</dd>
+        </div>
+      )}</dl>}
+      <p>{info.allergens ? 'Allergens include ' + info.allergens + '.' :
+        'Our kitchen handles wheat, milk, peanuts, sesame and cashews. Check the full recipe with the kitchen before ordering if you have an allergy.'}</p>
+      {(portions.length < items.length || metrics.some(([key]) => info[key] == null) || !info.allergens) &&
+        <p className="todo">TODO · Confirm {day.day}’s portions, nutrition and allergens with the kitchen.</p>}
+    </div>
+  </details>
+}
+
 function DishPanel({ item, selected }) {
   const { portion, kcal, protein } = item.nutrition || {}
   const [tab, setTab] = useState(0)
@@ -155,7 +180,7 @@ function DishPanel({ item, selected }) {
                 <span><Flame />~{kcal} kcal</span>
                 <span><Wheat />{protein} g protein</span>
               </div>
-            ) : <p className="todo">TODO · Confirm portion, calories and protein.</p>}
+            ) : <p className="dish-caption">{item.art === 'meal' ? money(kitchen.price) + ' per thali' : 'Part of the ' + money(kitchen.price) + ' thali'}</p>}
           </div>
         </div>
         {tab === 0 ? <>
@@ -182,6 +207,7 @@ export function Explore({ index, onDay }) {
       <div className="intro">
         <div className="eyebrow flex items-center gap-3">
           <span className="veg-mark" />100% veg <i /> {money(kitchen.price)} per meal
+          {index === menuIndex() && <><i/>Today</>}
         </div>
         <h1>{day.day}’s <em>{day.special?.toLowerCase() || 'thali'}</em></h1>
         <div className="days flex items-center" role="group" aria-label="Choose a day of the week">
@@ -209,6 +235,7 @@ export function Explore({ index, onDay }) {
             </button>}
           </div>
         </div>
+        <MealDetails day={day} />
       </div>
       <Plate events={events} day={day} selected={selected} choose={select} />
       <DishPanel item={day[selected]} selected={selected} />
@@ -221,17 +248,34 @@ const stories = {
   main: ['Our kitchen', 'Spices ground', 'in-house.', 'We roast coriander seeds and chillies, then grind our own sambar podi. That familiar aroma starts in the kitchen long before lunch goes out.'],
   broth: ['Packaging', 'Rasam,', 'sealed tight.', 'Even a thin pepper rasam gets its own heat-sealed cup. We pack it upright, so the broth stays in the bowl and your chapatis stay dry.'],
   veg: ['The morning market', 'Fresh from', 'the market.', 'Our cooks plan one vegetable dish each day. We shop for that batch in the morning, which keeps the produce fresh and leaves less to waste.'],
-  rice: ['Delivery', 'Hot from', 'the steamer.', 'We time each batch of Sona Masoori rice to a neighbourhood route, packing it just before our riders leave for lunch or dinner.'],
+  rice: ['Delivery', 'Hot from', 'the steamer.', 'We pack the rice just before dispatch. Your tower and flat number go on the label so the rider can bring your meal to your door at ' + kitchen.community + '.'],
   bread: ['Your choice', 'Rice with', 'chapatis?', 'Choose two soft tawa chapatis alongside your rice, or swap them for an extra helping of rice. You still get the side gravy at the same price.'],
-  sides: ['The finishing touches', 'Keep the', 'crunch.', 'We pack curd away from the hot gravies and seal the appalam in its own dry pouch. You get that satisfying snap when you break it.'],
-  bonus: ['Our pricing', 'One thali.', 'Five dishes.', 'We cook one menu each day and take orders directly. That keeps the food and packing at ' + money(kitchen.price) + '. The order preview shows delivery separately.'],
+  sides: ['The finishing touches', 'Keep the', 'crunch.', 'We seal the appalam in its own dry pouch, well away from the hot gravies. You get that satisfying snap when you break it.'],
+  bonus: ['Our pricing', 'One thali.', 'Five dishes.', 'We cook one menu a day and deliver within one community. Each thali costs ' + money(kitchen.price) + '. The preview shows a separate example fee for delivery.'],
 }
-export function HomeHero() {
+
+function storyFor(day, spot) {
+  if (spot === 'main' && !day.main.name.includes('Sambar')) {
+    return ['Our kitchen', 'One daily', 'menu.', 'Today we’re making ' + sentenceCase(day.main.name) + '. ' + day.main.note]
+  }
+  if (spot === 'broth' && day.broth.art === 'raita') {
+    return ['Packaging', 'Cool on', 'the side.', 'We pack the boondi raita separately so the curd stays cool on the way to your door.']
+  }
+  if (spot === 'sides' && day.crisp !== 'appalam') {
+    return ['The finishing touches', 'On the', 'side.', day.sides.note + ' We pack the curd separately from the hot food.']
+  }
+  if (spot === 'bonus' && day.sweet) {
+    return ['The sweet', 'A sweet', 'finish.', day.sweet.note + ' ' + sentenceCase(day.sweet.name) + ' is part of ' + day.day + '’s ' + money(kitchen.price) + ' thali.']
+  }
+  return stories[spot]
+}
+
+export function HomeHero({ day }) {
   const [selected, choose] = useState(null)
   const { spin, events } = useSpin(choose)
   const page = chapters.indexOf(selected)
   const next = direction => spin(chapters[(page + direction + chapters.length) % chapters.length], direction)
-  const story = stories[selected]
+  const story = storyFor(day, selected)
   return <section className="hero home-hero" id="home">
     <div className="hero-layout wrap">
       <div className="home-text" id="dish-panel" aria-live="polite" aria-atomic="true">
@@ -246,7 +290,7 @@ export function HomeHero() {
             </svg>
           </em></h1>}
           <p className="lede">{story ? story[3] :
-            'Tezar Eats delivers fresh South Indian thalis to your door for lunch and dinner.'}</p>
+            'Tezar Eats is bringing fresh South Indian thalis to ' + kitchen.community + ' for lunch and dinner.'}</p>
         </div>
         <div className="home-actions flex items-center">
           <button className="cta spin-button" onClick={() => next(1)}><RotateCw size={20}/>{story ? 'Spin again' : 'Spin the thali'}</button>
@@ -258,7 +302,7 @@ export function HomeHero() {
           <button className="text-button" onClick={() => spin(null)}><ArrowLeft size={15}/>Back to intro</button>
         </div>}
       </div>
-      <Plate day={menu[0]} selected={selected} events={events} choose={id => spin(id)} home/>
+      <Plate day={day} selected={selected} events={events} choose={id => spin(id)} home/>
     </div>
   </section>
 }

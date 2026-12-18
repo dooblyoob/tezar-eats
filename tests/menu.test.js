@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bill, kitchen, matchZone, menu, money, plans, spots, validArea, thaliItems, extras } from '../src/menuData.js'
+import { kitchen, kitchenDate, menuIndex, nextDate, menu, money, spots, destination, quote, thaliItems, extras } from '../src/menuData.js'
 
 test('each day has seven selectable dishes and service details', () => {
   assert.equal(new Set(menu.map(day => day.day)).size, 7)
@@ -37,31 +37,44 @@ test('five selectable courses and the right sides are shown every day', () => {
   }
 })
 
-test('meal prices stay separate from the illustrative charge per stop', () => {
+test('the ₹70 meal price and one demo fee apply to either delivery slot and bulk requests', () => {
   assert.equal(kitchen.price, 70)
-  assert.deepEqual(plans.map(p => bill(p, 1).meals), [70, 420, 1820])
-  assert.deepEqual(plans.map(p => bill(p, 1).total), [80, 480, 2080])
-  assert.equal(bill(plans[0], 2).total, 150)
-  assert.deepEqual(bill(plans[1], 2), {count: 12, meals: 840, drops: 6, delivery: 60, total: 900})
-  assert.equal(money(bill(plans[2], 2, false).total), '₹3,640')
-  assert.ok(plans.every(plan => bill(plan, 1, false).delivery === 0))
+  assert.deepEqual(kitchen.hours.map(s => s.label), ['Lunch', 'Dinner'])
+  assert.deepEqual(quote(1), { count: 1, food: 70, delivery: 10, total: 80 })
+  assert.deepEqual(quote('2'), { count: 2, food: 140, delivery: 10, total: 150 })
+  assert.equal(money(quote('40').total), '₹2,810')
+  assert.deepEqual(quote(40, false), { count: 40, food: 2800, delivery: 0, total: 2800 })
+  for (const qty of ['', '0', '-12', '1.5', 'lots', NaN, Infinity, Number.MAX_SAFE_INTEGER]) {
+    assert.equal(quote(qty), null)
+  }
 })
 
-test('empty routes allow preview input without asserting coverage', () => {
-  assert.ok(validArea('Example Area', []))
-  assert.ok(validArea('123456', []))
-  for (const invalid of [' ', '12', '1234567', '000000', '!!!!!!']) {
-    assert.equal(validArea(invalid, []), false)
+test('delivery requires a complete address in the launch community', () => {
+  const address = {location: 'flat', tower: '4', flat: '1203'}
+  assert.equal(destination(address, false), 'Tower 4, Flat 1203, Prestige Jindal City')
+  assert.equal(destination(address, true), destination(address, false))
+  for (const change of [{location: 'outside'}, {location: 'Malleshwaram'}, {tower: ' '},
+    {tower: '0'}, {flat: ''}, {flat: '0000'}, {flat: 'Clubhouse'}, {flat: '???'}]) {
+    assert.equal(destination({...address, ...change}, true), '')
   }
-  assert.equal(matchZone('123456', []), undefined)
 })
 
-test('a configured kitchen only accepts a listed neighbourhood or PIN', () => {
-  const zones = [['Example Area', '123456']]
-  for (const value of ['123456', 'example area', ' Example Area, 123456 ']) {
-    assert.equal(matchZone(value, zones), zones[0])
-    assert.ok(validArea(value, zones))
-  }
-  assert.equal(validArea('Unknown area', zones), false)
-  assert.equal(validArea('654321', zones), false)
+test('the clubhouse is an option for bulk requests only', () => {
+  assert.equal(destination({location: 'clubhouse'}, true), 'Clubhouse, ' + kitchen.community)
+  assert.equal(destination({location: 'clubhouse'}, false), '')
+})
+
+test('the highlighted menu uses calendar days in India', () => {
+  assert.equal(kitchenDate(new Date('2026-12-20T18:29:59Z')), '2026-12-20')
+  assert.equal(kitchenDate(new Date('2026-12-20T18:30:00Z')), '2026-12-21')
+  assert.equal(menu[menuIndex('2026-12-18')].day, 'Friday')
+  assert.equal(menu[menuIndex('2026-12-20')].day, 'Sunday')
+  assert.equal(menu[menuIndex('2026-12-21')].day, 'Monday')
+})
+
+test('choosing a weekday opens its next calendar date, including today', () => {
+  assert.equal(nextDate(4, '2026-12-18'), '2026-12-18')
+  assert.equal(nextDate(0, '2026-12-20'), '2026-12-21')
+  assert.equal(nextDate(0, '2026-12-31'), '2027-01-04')
+  for (let i = 0; i < 7; i++) assert.equal(menuIndex(nextDate(i)), i)
 })

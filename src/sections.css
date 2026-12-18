@@ -36,6 +36,25 @@
   max-width: 34em;
 }
 
+.family-links {
+  margin: 22px 0;
+  gap: clamp(14px, 2.4vw, 32px);
+  border-bottom: 1px solid var(--line);
+  font-size: clamp(14px, 1.4vw, 17px);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.family-links a {
+  padding: 9px 0;
+  border-bottom: 2px solid transparent;
+}
+
+.family-links a:hover, .family-links a[aria-current] {
+  color: var(--green);
+  border-color: currentColor;
+}
+
 .section-heading {
   text-align: center;
   margin: 0 auto 50px;
@@ -326,7 +345,57 @@ footer small {
   text-underline-offset: 3px;
 }
 
+.meal-details {
+  margin-top: 12px;
+  border: none;
+}
+
+.meal-details summary {
+  padding: 6px 0;
+  width: fit-content;
+  color: var(--forest);
+  font-size: 14px;
+  gap: 8px;
+}
+
+.meal-details summary::after {
+  content: '';
+  margin: 0 0 3px 2px;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.meal-details[open] summary::after {
+  margin-top: 6px;
+  transform: rotate(225deg);
+}
+
+.meal-details[open] summary svg {
+  transform: none;
+}
+
+.meal-details > div {
+  padding: 10px 0;
+  font-size: 14px;
+  text-align: left;
+}
+
+.meal-details p,.meal-details dl {
+  padding: 0;
+  margin-top: 6px;
+}
+
+.panel-content p.dish-caption {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--green);
+}
+
 .order-contents {
+  margin-top: 18px;
   font-size: 14px;
   margin-bottom: var(--space-md);
 }
@@ -507,48 +576,54 @@ footer small {
   transform: scale(1.12);
 }
 
-#plans {
-  border-top: 1px solid var(--line);
-}
-
-.plan-list {
-  max-width: 1120px;
-  margin: auto;
-}
-
-.plan {
+.bulk-section {
   display: grid;
-  grid-template-columns: 1fr minmax(200px,23%) 180px;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  gap: var(--space-lg);
+  gap: 9%;
   border-top: 1px solid var(--line);
-  padding: var(--space-lg) var(--space-xs);
+  max-width: 1080px;
 }
 
-.plan:last-child {
-  border-bottom: 1px solid var(--line);
+.bulk-section h2 {
+  margin: 16px 0;
 }
 
-.plan h3 {
-  font-size: clamp(20px,1.8vw,27px);
+.bulk-section .cta {
+  margin-top: var(--space-md);
 }
 
-.plan p {
-  margin-top: var(--space-xs);
-  font-size: 15px;
+.bulk-section ol {
+  counter-reset: steps;
 }
 
-.plan-price {
-  font-size: 32px;
+.bulk-section li {
+  counter-increment: steps;
+  position: relative;
+  padding-left: 54px;
+}
+
+.bulk-section li::before {
+  content: counter(steps);
+  display: grid;
+  place-items: center;
+  position: absolute;
+  left: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--forest);
+  color: var(--paper);
   font-weight: 650;
-  line-height: 1.2;
-  letter-spacing: -.035em;
 }
 
-.plan-price span {
-  font-size: 15px;
-  letter-spacing: 0;
-  font-weight: 500;
+.bulk-section li+li {
+  margin-top: 25px;
+}
+
+.bulk-section h3 {
+  font-size: 20px;
+  margin-bottom: 6px;
 }
 
 .review-section {
@@ -577,15 +652,10 @@ figcaption {
   color: var(--text);
 }
 
-.todo,.panel-content p.todo {
+.todo {
   font-size: 14px;
   color: #655225;
   margin-top: var(--space-xs);
-}
-
-.panel-content p.todo {
-  line-height: 1.35;
-  font-size: 13px;
 }
 
 /* Local checkout */
@@ -645,9 +715,11 @@ figcaption {
 
 .drawer .quantity {
   display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-.control input,.control select {
+.control input,.control select,.control textarea {
   display: block;
   margin-top: 6px;
   padding: 12px 14px;
@@ -693,39 +765,83 @@ figcaption {
   outline-offset: 2px;
 }
 
-.quantity button,.quantity output {
+.quantity button {
   width: 37px;
   height: 37px;
   display: grid;
   place-items: center;
-}
-
-.quantity button {
   border-radius: 50%;
   border: 1px solid #c8cbbd;
   background: white;
 }
 
-.control input {
-  padding-left: 38px;
+.control select[name=destination] {
+  padding-left: 36px;
+  font-size: 15px;
+}
+
+.control input[type=date] {
+  min-width: 0;
+  appearance: none;
+}
+
+.control textarea {
+  resize: vertical;
+}
+
+.quantity input {
+  width: 74px;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 38px;
+  text-align: center;
+  margin: 0 6px;
+  appearance: textfield;
+}
+
+.quantity input::-webkit-inner-spin-button,
+.quantity input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.preview-note,.approval-note {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: -8px 0 18px;
+}
+
+.approval-note {
+  color: var(--forest);
+}
+
+.outside {
+  margin-top: 36px;
+}
+
+.outside p {
+  margin: 12px 0 24px;
+}
+
+.outside .text-button {
+  margin-top: 8px;
+  display: flex;
+  width: fit-content;
 }
 
 .pin-field {
   position: absolute;
   top: 50%;
+  pointer-events: none;
   left: 13px;
   transform: translateY(-50%);
   color: var(--green);
 }
 
-.zone-help,.error {
+.zone-help {
   font-size: 13px;
   margin-top: 7px;
   color: #53584d;
-}
-
-.error {
-  color: #9e2f1d;
 }
 
 .bill {
@@ -749,7 +865,7 @@ figcaption {
 }
 
 .confirm {
-  padding-top: 12vh;
+  padding-top: clamp(28px, 6vh, 64px);
 }
 
 .success {
@@ -764,6 +880,7 @@ figcaption {
 }
 
 .summary {
+  overflow-wrap: anywhere;
   white-space: pre-line;
   background: #efede0;
   padding: 21px 12px;

@@ -1,8 +1,11 @@
-// Enter confirmed local service details here. Empty fields show visible TODOs.
+// Preview settings. Only use contacts and nutrition approved by the kitchen.
 export const kitchen = {
   name: 'TEZAR EATS',
+  company: 'Sri Vijay E Vehicles Pvt. Ltd.',
+  community: 'Prestige Jindal City',
+  timeZone: 'Asia/Kolkata',
   price: 70,
-  demoDeliveryFee: 10, // Illustrative amount per scheduled stop. Never sent to the kitchen.
+  demoDeliveryFee: 10, // Once per delivery in the local preview only.
   mark: './mark.svg',
   wordmark: './wordmark.svg',
   whatsapp: '', // International number, digits only. Empty keeps checkout local.
@@ -11,23 +14,18 @@ export const kitchen = {
     { label: 'Lunch', time: '12:30–2:00 PM' },
     { label: 'Dinner', time: '7:30–9:00 PM' },
   ],
-  zones: [], // Each entry is [area name, six-digit PIN string].
   reviews: [], // Each approved entry has quote, name and role fields.
-  nutrition: {}, // Key by "day.spot", e.g. "Monday.main", with portion, kcal and protein fields.
+  nutrition: {}, // Key by "day.spot", e.g. "Monday.main", with portion, kcal and protein.
+  mealDetails: {}, // Key by weekday, with kcal, protein, carbs, fat and allergens for the standard thali.
 }
 export const money = value => '₹' + value.toLocaleString('en-IN')
-export const plans = [
-  { name: 'Single trial meal', meals: 1, perks: ['One complete thali', 'Choose lunch or dinner', 'No subscription needed'] },
-  { name: 'Weekly tiffin pass', meals: 6, perks: ['Six meals per pass', 'Skip a day or pause your pass', 'Lunch or dinner'] },
-  { name: 'Monthly tiffin plan', meals: 26, perks: ['Priority delivery slot', 'Friday & Sunday sweets included', 'Flexible skips and pauses'] },
-]
 export const preferences = ['Rice + 2 Chapatis', 'Full Rice']
 export const nav = [
   ['home', 'Home'], ['story', 'Our story'], ['price', 'How it’s ' + money(kitchen.price)],
   ['delivery', 'Delivery'], ['faq', 'FAQs'],
 ]
 export const menuNav = [
-  ['home', 'Home'], ['menu', 'Explore meals'], ['weekly', 'Weekly menu'], ['plans', 'Tiffin plans'], ['reviews', 'Reviews'],
+  ['home', 'Home'], ['menu', 'Explore meals'], ['weekly', 'Weekly menu'], ['bulk', 'Bulk orders'], ['reviews', 'Reviews'],
 ]
 
 const pack = {
@@ -38,7 +36,7 @@ const pack = {
   bread: ['Straight off the tawa', 'We wrap the chapatis together while they’re warm, just before dispatch. The gravy goes into a separate heat-sealed cup.'],
   cold: ['Cool, crisp and separate', 'We seal chilled sides separately from the hot food. Crispy sides travel in a dry, moisture-lock pouch that stays closed until you eat.'],
   extra: ['A sweet finish at no extra cost', 'The kitchen portions the sweet into a separate lidded cup. It’s part of the daily meal price, with no extra charge.'],
-  meal: ['What the meal price covers', 'We take orders directly and cook one menu a day. The ' + money(kitchen.price) + ' covers your food and packing. The order preview shows delivery separately.'],
+  meal: ['One price for everyone', 'Each thali is ' + money(kitchen.price) + ', including packing. The preview adds one ' + money(kitchen.demoDeliveryFee) + ' example delivery fee for the whole order.'],
 }
 const dish = (name, art, note, ingredients, service, short = name) =>
   ({ name, short, art, note, ingredients, service: pack[service] })
@@ -165,7 +163,7 @@ const week = [
 export const spots = ['main', 'broth', 'veg', 'rice', 'bread', 'sides', 'bonus']
 export const menu = week.map(day => {
   const entry = { ...day, bonus: day.sweet || dish(money(kitchen.price) + ' Complete Meals', 'meal',
-    'Our ' + day.day + ' thali brings together ' + day.main.name + ', ' + day.broth.name + ' and four homestyle sides.',
+    'Our ' + day.day + ' thali pairs ' + day.main.name + ' and ' + day.broth.name + ' with rice, a vegetable dish, chapatis, gravy and sides.',
     day.rice.short + ', wheat, vegetables, dal, dairy', 'meal', 'Complete Meals') }
   for (const spot of spots) {
     const nutrition = kitchen.nutrition[day.day + '.' + spot]
@@ -174,16 +172,21 @@ export const menu = week.map(day => {
   return entry
 })
 
-export function matchZone(input, zones = kitchen.zones) {
-  const value = input.trim().toLowerCase().replace(/[\s,-]+/g, '')
-  return zones.find(([area, pin]) => {
-    const name = area.toLowerCase().replaceAll(' ', '')
-    return [name, pin, name + pin].includes(value)
-  })
+// Anchor weekdays to the kitchen, including for visitors in other time zones.
+export function kitchenDate(now = new Date()) {
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone: kitchen.timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(now)
 }
-export function validArea(input, zones = kitchen.zones) {
-  if (zones.length) return Boolean(matchZone(input, zones))
-  return /^(?:[1-9][0-9]{5}|[\p{L}][\p{L}\p{M} .'-]{1,60})$/u.test(input.trim())
+
+export function menuIndex(date = kitchenDate()) {
+  return (new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7
+}
+
+export function nextDate(index, today = kitchenDate()) {
+  const date = new Date(today + 'T00:00:00Z')
+  date.setUTCDate(date.getUTCDate() + (index - menuIndex(today) + 7) % 7)
+  return date.toISOString().slice(0, 10)
 }
 
 export function thaliItems(day, fullRice = false) {
@@ -199,11 +202,19 @@ export function extras(day) {
   return [day.sides.name, day.sweet?.name].filter(Boolean).join(' · ')
 }
 
-export function bill(plan, quantity, preview = true) {
-  const count = plan.meals * quantity
-  const meals = count * kitchen.price
-  // Multiple portions for the same place and time travel together.
-  const drops = plan.meals
-  const delivery = preview ? kitchen.demoDeliveryFee * drops : 0
-  return { count, meals, drops, delivery, total: meals + delivery }
+export function quote(quantity, preview = true) {
+  const count = Number(quantity)
+  const food = kitchen.price * count
+  const delivery = preview ? kitchen.demoDeliveryFee : 0
+  const total = food + delivery
+  if (count <= 0 || !Number.isInteger(count) || !Number.isSafeInteger(total)) return null
+  return { count, food, delivery, total }
+}
+
+// A self-declared destination for the preview, pending the kitchen's tower list.
+export function destination({ location, tower, flat }, bulk) {
+  if (bulk && location === 'clubhouse') return 'Clubhouse, ' + kitchen.community
+  if (location !== 'flat' || !tower || !flat || !/^[1-9]\d*$/.test(tower.trim())) return ''
+  if (!/^(?=.*[1-9])[a-z\d]+(?:[-/ ][a-z\d]+)*$/i.test(flat.trim())) return ''
+  return 'Tower ' + tower.trim() + ', Flat ' + flat.trim() + ', ' + kitchen.community
 }

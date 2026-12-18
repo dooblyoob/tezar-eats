@@ -193,15 +193,11 @@
   .sample {
     width: 52px;
   }
-  .plan {
-    gap: var(--space-sm);
+  .meal-details summary {
+    margin-inline: auto;
   }
-  .plan .cta {
-    font-size: 14px;
-    padding: 0 12px;
-  }
-  .plan-price {
-    font-size: 26px;
+  .bulk-section {
+    gap: 6%;
   }
   .slots {
     gap: 20px;
@@ -477,25 +473,15 @@
   .round-arrow svg {
     width: 16px;
   }
-  .plan {
-    grid-template-columns: 1fr auto;
-    gap: var(--space-sm);
-    padding: 24px 0;
+  .bulk-section {
+    grid-template-columns: 1fr;
+    gap: 38px;
   }
-  .plan>div:first-child {
-    grid-column: 1/-1;
+  .bulk-section > div {
+    text-align: center;
   }
-  .plan h3 {
-    font-size: 21px;
-  }
-  .plan-price {
-    font-size: 24px;
-  }
-  .plan-price span {
-    display: block;
-  }
-  .plan .cta {
-    min-height: 44px;
+  .family-links {
+    justify-content: center;
   }
   .review-section {
     padding-bottom: var(--space-xl);
@@ -521,6 +507,9 @@
 }
 
 @media(max-width:540px) {
+  .meal-details summary {
+    margin-inline: 0;
+  }
   .course-list {
     grid-template-columns: 1fr 1fr;
     gap: 0 12px;
@@ -607,7 +596,7 @@
     }
   }
   @supports (animation-timeline:view()) {
-    .about .photo,.why-grid article,.delivery li,.plan,.menu-row {
+    .about .photo,.why-grid article,.delivery li,.bulk-section li,.menu-row {
       animation: reveal linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 75%;
