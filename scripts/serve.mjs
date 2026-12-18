@@ -10,7 +10,7 @@ const types = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
-  '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2',
 }
 const port = Number(process.env.PORT || 5173)
 createServer(async (request, response) => {

@@ -1,8 +1,8 @@
 @import "tailwindcss";
 @font-face {
-  font-family: Libre;
-  src: url(/fonts/LibreBaskerville-Bold.ttf) format("truetype");
-  font-weight: 700;
+  font-family: Outfit;
+  src: url(/fonts/outfit-latin.woff2) format("woff2");
+  font-weight: 100 900;
   font-display: swap;
 }
 
@@ -22,9 +22,8 @@
   --line: #dedfd0;
   --text: #465046;
   --nav: 84px;
-  --serif: Libre,Georgia,serif;
   color: var(--ink);
-  font-family: "Segoe UI",Arial,sans-serif;
+  font-family: Outfit, "Segoe UI", Arial, sans-serif;
   background: var(--paper);
   font-variant-numeric: tabular-nums;
   scroll-padding-top: var(--nav);
@@ -71,10 +70,9 @@ h1,h2,h3,p,ul,ol,figure {
 }
 
 h1,h2,h3 {
-  font-family: var(--serif);
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -.055em;
+  font-weight: 740;
+  line-height: 1.1;
+  letter-spacing: -.026em;
 }
 
 h2 {
@@ -83,7 +81,8 @@ h2 {
 
 h3 {
   font-size: 22px;
-  letter-spacing: -.035em;
+  font-weight: 680;
+  letter-spacing: -.02em;
 }
 
 em {
@@ -340,9 +339,10 @@ a:hover svg.lucide,.text-button:hover svg {
 }
 
 .home-copy h1 {
-  font-size: clamp(50px,6.2vw,94px);
-  line-height: 1.065;
-  letter-spacing: -.066em;
+  font-size: clamp(50px,6.55vw,99px);
+  font-weight: 750;
+  line-height: 1.02;
+  letter-spacing: -.028em;
   margin: 25px 0 31px;
   color: #172319;
 }
@@ -819,7 +819,8 @@ a:hover svg.lucide,.text-button:hover svg {
 }
 
 .seal strong {
-  font: 700 6.8cqw/.96 "Segoe UI",Arial,sans-serif;
+  font-size: 6.8cqw;
+  line-height: .96;
 }
 
 .seal span {

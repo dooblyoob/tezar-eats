@@ -1,6 +1,5 @@
 .amount,.seal strong {
-  font-family: "Segoe UI",Arial,sans-serif;
-  letter-spacing: -.04em;
+  letter-spacing: -.025em;
   font-weight: 750;
 }
 
@@ -265,6 +264,7 @@
     transform: rotate(33deg);
   }
   .home-text,.home-text:has(.story-steps) {
+    width: 100%;
     text-align: center;
     padding: 0;
   }
@@ -280,9 +280,8 @@
     width: 8px;
   }
   .home-copy h1 {
-    font-size: clamp(43px,10.5vw,68px);
+    font-size: clamp(43px,12vw,70px);
     margin: 14px 0 20px;
-    letter-spacing: -.065em;
   }
   .home-text:has(.story-steps) .home-copy h1 {
     font-size: clamp(38px,9.5vw,59px);
