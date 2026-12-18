@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 202 202">
+  <title>TEZAR EATS thali</title>
+  <defs>
+    <linearGradient id="leaf" x2=".12" y2="1">
+      <stop stop-color="#68b81c"/><stop offset=".41" stop-color="#45a516"/>
+      <stop offset=".68" stop-color="#03461b"/><stop offset="1" stop-color="#003616"/>
+    </linearGradient>
+    <radialGradient id="rice"><stop stop-color="white"/><stop offset="1" stop-color="#faf9f4"/></radialGradient>
+    <radialGradient id="sambar"><stop stop-color="#c48008"/><stop offset="1" stop-color="#a15a00"/></radialGradient>
+    <clipPath id="clip"><circle cx="101" cy="101" r="96"/></clipPath>
+    <path id="petal" d="M101 100Q93 100 92 93Q90 87 96 89Q102 90 101 100Z"/>
+  </defs>
+  <g clip-path="url(#clip)">
+    <circle cx="101" cy="101" r="98" fill="url(#leaf)"/>
+    <circle cx="101" cy="101" r="93" fill="none" stroke="#eae997" stroke-width="3"/>
+    <path d="M-1 131Q94 15 204 132V210H0" fill="#03461b"/>
+    <path d="M33 184C48 121 151 113 170 183L164 206H36Z" fill="#fbe2a1" stroke="#0e1312" stroke-width="4"/>
+    <g fill="#ad6906">
+      <circle cx="68" cy="157" r="3.2"/><ellipse cx="101" cy="147" rx="3.5" ry="2.3"/><circle cx="100" cy="160" r="2.4"/>
+      <circle cx="82" cy="168" r="2.2"/><circle cx="132" cy="154" r="2.8"/><circle cx="144" cy="163" r="2"/>
+      <ellipse cx="77" cy="181" rx="3" ry="2.3"/><circle cx="102" cy="186" r="1.8"/><circle cx="130" cy="178" r="1.8"/>
+    </g>
+    <path d="M58 175h1m59-10h1m-4-13h1m-1 31h1" stroke-linecap="round" stroke="#edbd55" stroke-width="3"/>
+    <g stroke="#101a0f" stroke-width="6.5">
+      <circle cx="101" cy="100" r="34" fill="url(#rice)"/>
+      <circle cx="100.5" cy="34" r="26.5" fill="#fcbf02"/><circle cx="48" cy="61" r="26.5" fill="url(#sambar)"/>
+      <circle cx="153" cy="60" r="26.5" fill="#e68b02"/><circle cx="37" cy="119" r="26.5" fill="#ef8f04"/>
+      <circle cx="166" cy="116" r="26.5" fill="#8f4901"/>
+    </g>
+    <g stroke="#fff" stroke-width="3.6" fill="none">
+      <circle cx="101" cy="100" r="33"/><circle cx="100.5" cy="34" r="26.5"/>
+      <circle cx="48" cy="61" r="26.5"/><circle cx="153" cy="60" r="26.5"/>
+      <circle cx="37" cy="119" r="26.5"/><circle cx="166" cy="116" r="26.5"/>
+    </g>
+    <g fill="#45a516">
+      <use href="#petal"/><use href="#petal" transform="rotate(90 101 100)"/>
+      <use href="#petal" transform="rotate(180 101 100)"/><use href="#petal" transform="rotate(270 101 100)"/>
+      <circle cx="101" cy="33" r="3.4" fill="#4c8b0e"/>
+    </g>
+    <g fill="#7e8e02" opacity=".7"><circle cx="48" cy="60" r="4"/><circle cx="153" cy="58" r="3.8"/>
+      <circle cx="48" cy="114" r="2.7"/><circle cx="30" cy="128" r="2"/><circle cx="45" cy="127" r="1.5"/><circle cx="33" cy="110" r="1.5"/></g>
+  </g>
+  <circle cx="101" cy="101" r="97" fill="none" stroke="#0e1312" stroke-width="5.4"/>
+</svg>
