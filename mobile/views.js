@@ -17,8 +17,8 @@ const C = {
 const W = 390,
   H = 844
 const { ink, green, bright, leaf, paper, mint, light, gold, warm, stone, muted, grey, line, white } = C
-const names = ['Home', 'Menu', 'Review order', 'Tracking', 'Profile', 'Wallet']
-const locations = ['Prestige Jindal City']
+const names = ['Home', 'Menu', 'Review order', 'Tracking', 'Profile', 'Wallet', 'Weekly menu']
+
 let screen = 0,
   spot = 0,
   angle = 0,
@@ -32,12 +32,9 @@ let screen = 0,
   place = '',
   topup = 80,
   credit = 0,
-  stored = 0,
   paid = 0,
   method = 0,
   walletSource = 4,
-  slide = 0,
-  recording = false,
   stage = 2
 let recentOrder = null,
   guestName = '',
@@ -246,9 +243,9 @@ const mark = (x, y, r) => pic('mark', x - r, y - r, r * 2, r * 2, 'xMidYMid meet
 const veg = (x, y) => rect(x, y, 15, 15, 'none', 2, bright, 1.4) + circle(x + 7.5, y + 7.5, 4, bright)
 const definitions = () =>
   '<defs><linearGradient id="sky"><stop stop-color="#e6f2f3"/><stop offset=".36" stop-color="#e6f2f3" stop-opacity=".82"/><stop offset=".68" stop-color="#e6f2f3" stop-opacity="0"/></linearGradient><linearGradient id="fade"><stop stop-color="#101c10" stop-opacity=".91"/><stop offset=".69" stop-color="#091407" stop-opacity=".06"/><stop offset="1" stop-color="#091407" stop-opacity=".05"/></linearGradient><filter id="shade" x="-25%" y="-25%" width="150%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5.5" flood-color="#3b2817" flood-opacity=".26"/></filter></defs>'
-const bowl = (x, y, r) =>
+const bowl = (x, y, r, art = week[today].art) =>
   '<g filter="url(#shade)">' +
-  clip(circle(x, y, r, white), pic('thali', x - r, y - r, 2 * r, 2 * r)) +
+  clip(circle(x, y, r, white), pic(art, x - r, y - r, 2 * r, 2 * r)) +
   '</g>'
 const walletButton = (x, y) =>
   act(
@@ -358,31 +355,66 @@ function home() {
   return hero + poster + eats + scoot + stove + details
 }
 
+function weeklyMenu() {
+  const head = group(
+    'Weekly menu header',
+    back('Weekly menu', 1) + t('Choose a day to explore its thali.', 21, 115, 14, 400, muted),
+  )
+  const days = week
+    .map(({ day, art, items }, i) => {
+      const y = 137 + i * 86,
+        active = i === today
+      const suffix = i === 4 ? ' · Special' : i === 6 ? ' · Feast' : ''
+      const subtitle = items[0][0] + suffix
+      const date = dateFor(i)
+      return group(
+        day,
+        act(
+          'day' + i,
+          day + ', ' + date + (active ? ', today' : '') + ', ' + subtitle,
+          (active
+            ? rect(16, y, 358, 81, mint, 17)
+            : i === today - 1 || i === 6
+              ? ''
+              : rule(y + 83, 94, 368)) +
+            bowl(53, y + 40, 30, art) +
+            t(day, 99, y + 32, 16, 600, ink) +
+            t(subtitle, 99, y + 56, 12.4, 400, muted) +
+            (active
+              ? rect(267, y + 13, 67, 26, green, 13) + mid('Today', 300.5, y + 31, 12, 600, white)
+              : end(date, 334, y + 31, 11.5, 500, muted)) +
+            ico('ChevronRight', 344, y + 31, 18, green) +
+            rect(16, y, 358, 81, 'transparent'),
+        ),
+      )
+    })
+    .join('')
+  return head + days
+}
+
 function menu() {
+  const isToday = menuDay === today
+  const { day: name, art } = week[menuDay]
   const day = group(
-    'Day and price',
-    t('Thursday’s thali', 20, 80, 27, 700) +
+    'Day and weekly menu',
+    t(name + '’s thali', 20, 80, name === 'Wednesday' ? 21.5 : 24, 700, ink, 'start', -0.7) +
       veg(21, 96) +
       t('100% veg', 43, 108, 12, 600, green) +
       circle(115, 104, 2.2, '#ac862f') +
-      t('Today, 24 December', 126, 108, 12, 500, muted) +
-      rect(299, 53, 71, 39, warm, 13) +
-      mid(price(unitPrice), 334, 80, 21, 700, green),
+      t((isToday ? 'Today, ' : '') + dateFor(menuDay), 126, 108, 12, 500, muted) +
+      act(
+        'week',
+        'Weekly menu',
+        rect(244, 49, 126, 42, warm, 14) +
+          ico('CalendarDays', 254, 61, 18, green, 2) +
+          t('Weekly menu', 279, 74, 12.25, 600, green),
+      ),
   )
   const photo = group(
     'Steel thali • drag to spin',
-    '<g id="rotor" transform="rotate(' + angle + ' 195 282)">' + bowl(195, 282, 147) + '</g>',
+    '<g id="rotor" transform="rotate(' + angle + ' 195 282)">' + bowl(195, 282, 147, art) + '</g>',
   )
-  const markers = [
-    [120, 214],
-    [195, 186],
-    [269, 214],
-    [191, 280],
-    [117, 326],
-    [189, 373],
-    [288, 287],
-    [251, 351],
-  ]
+  const markers = data.map((item) => item.slice(6))
   const focus = group(
     'Dish selectors',
     '<g id="markers" transform="rotate(' +
@@ -403,7 +435,7 @@ function menu() {
               circle(x, y, 12.5, '#ffffff64') +
               circle(x, y, 10, i === spot ? green : white) +
               ico(i === spot ? 'Check' : 'Plus', x - 6, y - 6, 12, i === spot ? white : green, 3) +
-              circle(x, y, i === 3 ? 39 : 27, 'transparent') +
+              circle(x, y, Math.min(i === 3 ? 37 : 26, Math.max(21, markers[i][2])), 'transparent') +
               '</g>',
           ),
         )
@@ -421,22 +453,25 @@ function menu() {
       hit('spin', 'Spin the thali', 42, 425, 306, 30),
   )
   const tabs = group(
-    'Eight dishes',
+    'Dish thumbnails',
     data
       .map((d, i) => {
-        const x = 61 + (i % 4) * 89,
-          y = 480 + Math.floor(i / 4) * 68
+        const cols = Math.ceil(data.length / 2),
+          n = i < cols ? cols : data.length - cols,
+          cell = 356 / n
+        const x = 17 + cell * ((i % cols) + 0.5),
+          y = 480 + Math.floor(i / cols) * 68
         const [cx, cy] = markers[i]
-        const zoom = 18 / [34, 30, 33, 41, 33, 29, 28, 30][i]
+        const zoom = 18 / markers[i][2]
         const photo = clip(
           circle(x, y, 18, white),
-          pic('thali', x - (cx - 48) * zoom, y - (cy - 135) * zoom, 294 * zoom, 294 * zoom),
+          pic(art, x - (cx - 48) * zoom, y - (cy - 135) * zoom, 294 * zoom, 294 * zoom),
         )
         return (
           circle(x, y, 21.5, paper, i === spot ? leaf : line, i === spot ? 2 : 1) +
           photo +
           mid(d[1], x, y + 36, 10.7, i === spot ? 700 : 500, i === spot ? green : ink) +
-          hit('spot' + i, d[0], x - 43, y - 23, 86, 66)
+          hit('spot' + i, d[0], x - cell / 2 + 1, y - 23, cell - 2, 66)
         )
       })
       .join(''),
@@ -455,7 +490,15 @@ function menu() {
     spin +
     tabs +
     detail +
-    group('Order action', cta(687, 'Order now', 'go2', price(unitPrice)))
+    group(
+      'Order action',
+      isToday
+        ? cta(687, 'Order now', 'go2', price(unitPrice))
+        : '<g role="status" aria-disabled="true">' +
+            rect(20, 687, 350, 55, mint, 17) +
+            mid('Available only on ' + name, 195, 721, 16, 600, green) +
+            '</g>',
+    )
   )
 }
 function segments(y, options, value, action, h = 40) {
@@ -490,7 +533,7 @@ function checkout() {
   const b = group(
     'Meal and quantity',
     bowl(53, 198, 31) +
-      t('Thursday’s thali', 98, 190, 16, 600) +
+      t(week[today].day + '’s thali', 98, 190, 16, 600) +
       t(price(unitPrice) + ' per meal', 98, 212, 12.5, 500, muted) +
       rect(261, 177, 109, 40, mint, 13) +
       ico('Minus', 270, 188, 18, green) +
@@ -851,25 +894,26 @@ function view(i) {
     definitions() +
     group('Warm ivory surface', rect(0, 0, W, H, paper)) +
     status() +
-    [home, menu, checkout, tracking, profile, wallet][i]() +
-    nav([0, 1, 2, 2, 3, 3][i])
+    [home, menu, checkout, tracking, profile, wallet, weeklyMenu][i]() +
+    nav([0, 1, 2, 2, 3, 3, 1][i])
   )
 }
 const root = document.querySelector('#screen')
 function draw(i = screen) {
   if (i !== 3) stopReel()
+  if (i !== 1 && i !== 6 && menuDay !== today) selectDay(today)
   screen = i
   root.innerHTML = view(i)
   const announcement = document.getElementById('announcement')
   if (announcement)
     announcement.textContent =
       i === 1
-        ? data[spot][0] + '. ' + data[spot][3] + ' ' + data[spot][4]
+        ? week[menuDay].day + '. ' + data[spot][0] + '. ' + data[spot][3] + ' ' + data[spot][4]
         : i === 3
           ? root.querySelector('[data-group="Delivery window"] text').textContent
           : names[i]
   document.title = names[i] + ' · Tezar Eats'
   document
     .querySelectorAll('[data-page]')
-    .forEach((b) => b.classList.toggle('active', Number(b.dataset.page) === i))
+    .forEach((b) => b.classList.toggle('active', Number(b.dataset.page) === (i === 6 ? 1 : i)))
 }

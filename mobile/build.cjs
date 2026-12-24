@@ -31,7 +31,7 @@ const path = {
   kitchen: '../public/food/kitchen.webp',
   mark: '../public/mark.svg',
   wordmark: '../public/wordmark.svg',
-  thali: 'media/thali.png',
+  ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['plate' + i, 'media/plate' + i + '.webp'])),
   ev: 'media/ev1.jpg',
   stove: 'media/cooktop.jpg',
   film: 'media/menu.mp4',

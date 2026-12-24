@@ -52,7 +52,38 @@ function choose(i, full = false, drift = 0) {
   }
   frame = requestAnimationFrame(move)
 }
+// Re-check the kitchen date on resume and immediately before checkout.
+function refreshServiceDay() {
+  const now = serviceDate()
+  if (+now === +serviceDay) return false
+  serviceDay = now
+  today = weekday(now)
+  cancelAnimationFrame(frame)
+  selectDay(today)
+  if (dialog.open) dialog.close()
+  draw(screen === 2 ? 1 : screen)
+  return true
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshServiceDay()
+})
+setInterval(refreshServiceDay, 30000)
+
 function run(a) {
+  if (refreshServiceDay()) return
+  if (a === 'week') {
+    cancelAnimationFrame(frame)
+    draw(6)
+    return
+  }
+  if (/^day[0-6]$/.test(a)) {
+    cancelAnimationFrame(frame)
+    selectDay(Number(a.slice(3)))
+    draw(1)
+    return
+  }
+  if (a === 'place' && (screen !== 2 || menuDay !== today)) return
+
   if (!a) return
   if (a.startsWith('go')) {
     draw(+a.slice(2))
@@ -256,6 +287,17 @@ function run(a) {
       break
   }
 }
+// One local image per day. Keep the large data URL out of each thumbnail's markup.
+function cachePlateImages() {
+  for (const { art } of week) {
+    if (!assets[art].startsWith('data:')) continue
+    const encoded = assets[art].split(',')[1]
+    const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))
+    assets[art] = URL.createObjectURL(new Blob([bytes], { type: 'image/webp' }))
+  }
+}
+cachePlateImages()
+
 function showVideo() {
   const film = document.querySelector('#film'),
     v = film.querySelector('video')
@@ -280,10 +322,14 @@ document.addEventListener('click', (e) => {
   const act = e.target.closest('[data-a]')
   if (act) run(act.dataset.a)
   const go = e.target.closest('[data-page]')
-  if (go) draw(+go.dataset.page)
+  if (go) run('go' + go.dataset.page)
 })
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') hideVideo()
+  root.classList.add('keyboard')
+  if (e.key === 'Escape') {
+    if (screen === 6) draw(1)
+    else hideVideo()
+  }
   if (dialog.open) return
   if (e.target.dataset.a && ['Enter', ' '].includes(e.key)) {
     e.preventDefault()
@@ -300,6 +346,7 @@ document.addEventListener('keydown', (e) => {
 })
 let touchAction = null
 root.addEventListener('pointerdown', (e) => {
+  root.classList.remove('keyboard')
   if (e.isPrimary && e.pointerType === 'touch')
     touchAction = { action: e.target.closest('[data-a]')?.dataset.a, x: e.clientX, y: e.clientY }
 })
