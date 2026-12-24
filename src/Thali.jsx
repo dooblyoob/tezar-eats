@@ -1,7 +1,7 @@
-import React, { useState, useRef } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import { Check, Plus, CookingPot, Truck, Flame, Scale, Wheat, Leaf, ShieldCheck, CircleCheck, RotateCw, Droplet, ArrowUpRight, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
-import useSpin, { chapters } from './useSpin.js'
-import { kitchen, money, menu, menuIndex, thaliItems } from './menuData.js'
+import useSpin from './useSpin.js'
+import { kitchen, money, menu, menuIndex } from './menuData.js'
 
 const sheets = {
   classics: ['drumstick', 'tomato', 'beans', 'rice', 'chapati', 'appalam', 'curd', 'kurma', 'pickle'],
@@ -9,22 +9,58 @@ const sheets = {
   specials: ['lemon', 'puli', 'fryums', 'kesari', 'payasam', 'pepper', 'mixed', 'mysore', 'rich'],
   garnish: ['leaf', 'curry', 'chilli', 'herb'],
 }
+const previews = import.meta.glob('../mobile/media/plate*.webp', { eager: true, query: '?url', import: 'default' })
+const loaded = new Set()
 const texture = {}
 for (const [key, foods] of Object.entries(sheets)) {
   const n = Math.sqrt(foods.length)
+  const src = './food/' + key + '.webp'
   foods.forEach((name, i) => {
     texture[name] = {
-      backgroundImage: 'url(./food/' + key + '.webp)',
-      backgroundSize: n * 100 + '%',
-      backgroundPosition: (i % n) * 100 / (n - 1) + '% ' + Math.floor(i / n) * 100 / (n - 1) + '%',
+      src,
+      style: {
+        backgroundImage: 'url(' + src + ')',
+        backgroundSize: n * 100 + '%',
+        backgroundPosition: (i % n) * 100 / (n - 1) + '% ' + Math.floor(i / n) * 100 / (n - 1) + '%',
+      },
     }
   })
 }
-texture.tiffin = { ...texture.mixed, filter: 'saturate(1.15) brightness(1.09)', rotate: '62deg' }
-texture.garlic = { ...texture.tomato, filter: 'hue-rotate(13deg) brightness(.93)', rotate: '120deg' }
-texture.jeera = { ...texture.pepper, filter: 'brightness(1.24)', rotate: '-54deg' }
+function variant(art, filter, rotate) {
+  const { src, style } = texture[art]
+  return { src, style: { ...style, filter, rotate } }
+}
+texture.tiffin = variant('mixed', 'saturate(1.15) brightness(1.09)', '62deg')
+texture.garlic = variant('tomato', 'hue-rotate(13deg) brightness(.93)', '120deg')
+texture.jeera = variant('pepper', 'brightness(1.24)', '-54deg')
+
+// Show the mobile app’s complete plate until the interactive layers are decoded.
+function usePlatePreview(day) {
+  const [pending] = useState(() => {
+    const sources = new Set([texture.leaf.src, ...day.dishes.map(id => texture[day[id].art].src)])
+    return [...sources].filter(src => !loaded.has(src))
+  })
+  const [ready, setReady] = useState(!pending.length)
+  useEffect(() => {
+    if (!pending.length) return
+    let active = true
+    Promise.all(pending.map(async src => {
+      const image = new Image()
+      image.src = src
+      await image.decode()
+      loaded.add(src)
+    })).then(() => {
+      if (active) setReady(true)
+    }).catch(() => {
+      // A failed sheet leaves the matching preview and all dish buttons usable.
+    })
+    return () => { active = false }
+  }, [pending])
+  return ready ? null : previews['../mobile/media/plate' + menu.indexOf(day) + '.webp']
+}
+
 export function Food({ art, className = '' }) {
-  return <span aria-hidden="true" className={'texture art-' + art + ' ' + className} style={texture[art]} />
+  return <span aria-hidden="true" className={'texture art-' + art + ' ' + className} style={texture[art].style} />
 }
 
 function sentenceCase(label) {
@@ -33,7 +69,7 @@ function sentenceCase(label) {
   ).join(' ')
 }
 
-const hot = ['main', 'broth', 'bread', 'rice']
+const hot = ['main', 'broth', 'chapatis', 'gravy', 'rice']
 function Steam() {
   return <svg className="steam" viewBox="0 0 90 80" aria-hidden="true">
     {[20, 45, 70].map(x => <path key={x} d={`M${x} 77q-13-16 0-34t-2-36`} />)}
@@ -54,23 +90,38 @@ function PriceSeal() {
   </span>
 }
 
-function DishButton({ id, day, selected, choose, children, className = '', marker = true }) {
-  const item = day[id]
-  return <button type="button" className={`dish ${id} ${className}`} aria-label={sentenceCase(item.name)} aria-pressed={selected === id}
-    aria-controls="dish-panel" onClick={() => choose(id)}>
-    <span className="food-layer">{children}</span>
-    {hot.includes(id) && item.art !== 'raita' && <Steam />}
-    {marker && <span className="pin">{selected === id ? <Check /> : <Plus />}</span>}
-    <span className="tip" aria-hidden="true">{sentenceCase(item.short)}</span>
-  </button>
-}
 function Bowl({ art }) {
   return <span className="bowl"><Food art={art} /></span>
 }
 
+function Serving({ item }) {
+  if (item.art === 'meal') return <img src={kitchen.mark} alt="" />
+  if (['rice','chapati','pickle','fryums','appalam','lemon','puli'].includes(item.art)) {
+    return <Food art={item.art} className={item.art === 'pickle' ? item.name.split(' ')[0] : ''} />
+  }
+  return <Bowl art={item.art} />
+}
+
+function DishButton({ id, day, selected, choose }) {
+  const item = day[id]
+  const seal = item.art === 'meal'
+  const type = seal ? 'price-spot' : id === 'bonus' ? 'sweet' : ''
+  return <button type="button" className={`dish ${id} ${type}`} data-dish={id}
+    aria-label={sentenceCase(item.name)} aria-pressed={selected === id}
+    aria-controls="dish-panel" onClick={() => choose(id)}>
+    {seal ? <span className="upright"><PriceSeal /></span> : <>
+      <span className="food-layer"><Serving item={item}/></span>
+      <span className="upright">
+        {hot.includes(id) && item.art !== 'raita' && <Steam />}
+        <span className="pin">{selected === id ? <Check /> : <Plus />}</span>
+        <span className="tip" aria-hidden="true">{sentenceCase(item.short)}</span>
+      </span>
+    </>}
+  </button>
+}
+
 function Plate({ day, selected, choose, events, home }) {
-  const common = { day, selected, choose }
-  const coldBowl = day.sides.art !== 'appalam'
+  const preview = usePlatePreview(day)
   return <div className="showcase">
     <div className="plate-wrap">
       <Food art="curry" className="curry-sprig" />
@@ -78,34 +129,17 @@ function Plate({ day, selected, choose, events, home }) {
       <Food art="chilli" className="chilli-two" />
       <span className="spices" aria-hidden="true" />
       <div className="plate" {...events} role="group" aria-label={day.day + ' thali. Choose a dish for details.'}>
-        <div className="rotor"><div className="steel"><div className="well"><Food art="leaf" /></div></div>
-        <div key={day.day} className="dish-layout">
-          {['main','broth','veg'].map(id => <DishButton key={id} {...common} id={id}>
-            <Bowl art={day[id].art} />
-          </DishButton>)}
-          <DishButton {...common} id="rice">
-            <Food art="rice" />{day.scoop && <Food art={day.scoop} className="scoop" />}
-          </DishButton>
-          <DishButton {...common} id="bread">
-            <Food art="chapati" />
-          </DishButton>
-          <button type="button" className="extra gravy" tabIndex={-1} aria-label={day.bread.name + ' gravy'} onClick={() => choose('bread')}>
-            <Bowl art={day.bread.art} />
-          </button>
-          <DishButton {...common} id="sides" className={coldBowl ? '' : 'only-crisp'}>
-            {coldBowl ? <Bowl art={day.sides.art} /> : <Food art="appalam" />}
-          </DishButton>
-          {day.crisp && coldBowl && <button type="button" className="extra crisp" tabIndex={-1}
-            aria-label={day.crisp} onClick={() => choose('sides')}><Food art={day.crisp} /></button>}
-          {day.pickle && <button type="button" className={'extra pickle ' + day.pickle} tabIndex={-1}
-            aria-label={day.pickle + ' pickle'} onClick={() => choose('sides')}><Food art="pickle" /></button>}
-          {day.sweet ? <DishButton {...common} id="bonus" className="sweet"><Bowl art={day.sweet.art} /></DishButton>
-            : <DishButton {...common} id="bonus" className="price-spot" marker={false}><PriceSeal /></DishButton>}
-        </div></div>
+        <div className="rotor">
+          {preview && <img className="plate-preview" src={preview} fetchpriority="high" alt=""/>}
+          <div className="steel"><div className="well"><Food art="leaf" /></div></div>
+          <div key={day.day} className="dish-layout">
+            {day.spots.map(id => <DishButton key={id} id={id} day={day} selected={selected} choose={choose}/>)}
+          </div>
+        </div>
       </div>
     </div>
     <div className="tap-note flex items-center justify-center gap-2">
-      <RotateCw size={20} strokeWidth={1.8} aria-hidden="true" />{home ? 'Drag to spin, tap to discover' : 'Tap a dish to explore'}
+      <RotateCw size={20} strokeWidth={1.8} aria-hidden="true" />{home ? 'Drag to spin, tap to discover' : 'Drag to spin or tap a dish'}
       <svg width="72" height="41" viewBox="0 0 72 41" aria-hidden="true">
         <path d="M2 32Q46 43 65 5M54 10L66 4L68 17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
       </svg>
@@ -121,8 +155,7 @@ export function Tags() {
 }
 function MealDetails({ day }) {
   const info = kitchen.mealDetails[day.day] || {}
-  const items = [day.rice, day.main, day.broth, day.veg, day.bread, day.sides]
-  if (day.sweet) items.push(day.bonus)
+  const items = day.dishes.map(id => day[id])
   const metrics = [['kcal', 'kcal'], ['protein', 'g protein'], ['carbs', 'g carbs'], ['fat', 'g fat']]
   const portions = items.filter(d => d.nutrition?.portion)
   return <details className="meal-details">
@@ -168,9 +201,7 @@ function DishPanel({ item, selected }) {
       <div className="panel-content" key={item.name + tab}>
         <div className="flex items-center gap-4">
           <div className="mini-food shrink-0">
-            {item.art === 'meal' ? <img src={kitchen.mark} alt="" /> :
-              ['rice','appalam'].includes(item.art) ? <Food art={item.art} /> :
-              <Bowl art={item.art} />}
+            <Serving item={item}/>
           </div>
           <div>
             <h2>{sentenceCase(item.name)}</h2>
@@ -198,10 +229,41 @@ function DishPanel({ item, selected }) {
   </section>
 }
 
+const labels = {
+  drumstick: 'Sambar', tomato: 'Rasam', beans: 'Poriyal', kurma: 'Kurma', spinach: 'Pappu',
+  pepper: 'Rasam', cabbage: 'Palya', aloo: 'Aloo', bisi: 'Bisi bele', raita: 'Raita', okra: 'Bhindi',
+  mor: 'Kuzhambu', garlic: 'Rasam', beet: 'Poriyal', tiffin: 'Sambar', banana: 'Roast', peas: 'Kurma',
+  mixed: 'Sambar', jeera: 'Rasam', ivy: 'Kovakkai', rajma: 'Rajma', mysore: 'Sambar',
+  potato: 'Podimas', rich: 'Veg gravy', kesari: 'Kesari', payasam: 'Payasam', pickle: 'Pickle', rice: 'Rice',
+}
+const shortLabel = item => labels[item.art] || sentenceCase(item.short)
+
+function DailyPlate({ day }) {
+  const [active, select] = useState('main')
+  const { events, spin } = useSpin(day, select)
+  return <>
+    <Plate events={events} day={day} selected={active} choose={spin} />
+    <div className="day-menu" aria-label={day.day + ' meal'} role="group">
+      <ul className="course-list">
+        {day.dishes.map(id => {
+          const item = day[id]
+          return <li key={id}>
+            <button type="button" aria-label={sentenceCase(item.name)} aria-pressed={active === id}
+              aria-controls="dish-panel" onClick={() => spin(id)}>
+              <Food art={item.art}/>
+              <span>{shortLabel(item)}</span>
+            </button>
+          </li>
+        })}
+      </ul>
+    </div>
+    <DishPanel item={day[active]} selected={active} />
+    <MealDetails day={day} />
+  </>
+}
+
 export function Explore({ index, onDay }) {
-  const [selected, select] = useState('main')
   const day = menu[index]
-  const { events } = useSpin(select)
   return <section id="menu" className="hero menu-hero">
     <div className="wrap hero-layout">
       <div className="intro">
@@ -214,65 +276,40 @@ export function Explore({ index, onDay }) {
           {menu.map(({day, special}, i) => <button type="button" key={day} aria-label={day + (special ? ' ' + special : '')}
             aria-pressed={i === index} onClick={() => onDay(i)}>{day.slice(0, 3)}{special && <i />}</button>)}
         </div>
-        <div className="day-menu" aria-label={day.day + ' meal'} role="group">
-          <ul className="course-list">
-            {thaliItems(day).map(({id, name, art}) => (
-              <li key={id}>
-                <button type="button" aria-pressed={selected === id} aria-controls="dish-panel" onClick={() => select(id)}>
-                  <Food art={art}/>
-                  <span>{sentenceCase(name)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="included">
-            <span>Also included</span>
-            <button type="button" onClick={() => select('sides')} aria-controls="dish-panel">
-              {sentenceCase(day.sides.name)}
-            </button>
-            {day.sweet && <button type="button" onClick={() => select('bonus')} aria-controls="dish-panel">
-              {sentenceCase(day.sweet.name)}
-            </button>}
-          </div>
-        </div>
-        <MealDetails day={day} />
       </div>
-      <Plate events={events} day={day} selected={selected} choose={select} />
-      <DishPanel item={day[selected]} selected={selected} />
+      <DailyPlate key={day.day} day={day}/>
     </div>
   </section>
 }
 
 
 const stories = {
-  main: ['Our kitchen', 'Spices ground', 'in-house.', 'We roast coriander seeds and chillies, then grind our own sambar podi. That familiar aroma starts in the kitchen long before lunch goes out.'],
-  broth: ['Packaging', 'Rasam,', 'sealed tight.', 'Even a thin pepper rasam gets its own heat-sealed cup. We pack it upright, so the broth stays in the bowl and your chapatis stay dry.'],
-  veg: ['The morning market', 'Fresh from', 'the market.', 'Our cooks plan one vegetable dish each day. We shop for that batch in the morning, which keeps the produce fresh and leaves less to waste.'],
-  rice: ['Delivery', 'Hot from', 'the steamer.', 'We pack the rice just before dispatch. Your tower and flat number go on the label so the rider can bring your meal to your door at ' + kitchen.community + '.'],
-  bread: ['Your choice', 'Rice with', 'chapatis?', 'Choose two soft tawa chapatis alongside your rice, or swap them for an extra helping of rice. You still get the side gravy at the same price.'],
-  sides: ['The finishing touches', 'Keep the', 'crunch.', 'We seal the appalam in its own dry pouch, well away from the hot gravies. You get that satisfying snap when you break it.'],
-  bonus: ['Our pricing', 'One thali.', 'Five dishes.', 'We cook one menu a day and deliver within one community. Each thali costs ' + money(kitchen.price) + '. The preview shows a separate example fee for delivery.'],
+  main: ['In our', 'kitchen.', 'We cook a fresh batch for lunch and another for dinner.'],
+  broth: ['Packed', 'separately.', 'Each bowl gets its own sealed cup.'],
+  veg: ['Fresh from', 'the market.', 'We shop for the day’s vegetable dish each morning.'],
+  rice: ['Hot from', 'the steamer.', 'We pack the rice just before dispatch.'],
+  chapatis: ['Straight off', 'the tawa.', 'Prefer more rice? Swap both chapatis for an extra helping.'],
+  gravy: ['A side of', 'gravy.', 'The gravy comes with both meal options.'],
+  curd: ['Cool on', 'the side.', 'We pack it away from the hot dishes.'],
+  crisp: ['Keep the', 'crunch.', 'A dry pouch keeps the steam out.'],
+  pickle: ['A little', 'tang.', 'We pack the pickle separately.'],
+  scoop: ['Two kinds', 'of rice.', 'The special scoop comes alongside plain Sona Masoori.'],
+  bonus: ['A sweet', 'finish.', 'The sweet is included in your thali.'],
 }
 
-function storyFor(day, spot) {
-  if (spot === 'main' && !day.main.name.includes('Sambar')) {
-    return ['Our kitchen', 'One daily', 'menu.', 'Today we’re making ' + sentenceCase(day.main.name) + '. ' + day.main.note]
+function storyFor(day, id) {
+  if (!id) return null
+  if (day[id].art === 'meal') {
+    return ['Our pricing', 'One daily', 'menu.', 'We cook in batches and deliver within one community. Each thali costs ' + money(kitchen.price) + '. The preview shows a separate example delivery fee.']
   }
-  if (spot === 'broth' && day.broth.art === 'raita') {
-    return ['Packaging', 'Cool on', 'the side.', 'We pack the boondi raita separately so the curd stays cool on the way to your door.']
-  }
-  if (spot === 'sides' && day.crisp !== 'appalam') {
-    return ['The finishing touches', 'On the', 'side.', day.sides.note + ' We pack the curd separately from the hot food.']
-  }
-  if (spot === 'bonus' && day.sweet) {
-    return ['The sweet', 'A sweet', 'finish.', day.sweet.note + ' ' + sentenceCase(day.sweet.name) + ' is part of ' + day.day + '’s ' + money(kitchen.price) + ' thali.']
-  }
-  return stories[spot]
+  const [line1, line2, service] = stories[id]
+  return [sentenceCase(day[id].name), line1, line2, day[id].note + ' ' + service]
 }
 
 export function HomeHero({ day }) {
   const [selected, choose] = useState(null)
-  const { spin, events } = useSpin(choose)
+  const { spin, events } = useSpin(day, choose)
+  const chapters = day.spots
   const page = chapters.indexOf(selected)
   const next = direction => spin(chapters[(page + direction + chapters.length) % chapters.length], direction)
   const story = storyFor(day, selected)
@@ -281,7 +318,7 @@ export function HomeHero({ day }) {
       <div className="home-text" id="dish-panel" aria-live="polite" aria-atomic="true">
         <div className="home-copy" key={selected || 'start'}>
           <div className="eyebrow flex items-center gap-3">
-            {story ? <><span>0{page+1} / 07</span><i/>{story[0]}</> : <><span className="veg-mark"/>100% veg<i/>South Indian</>}
+            {story ? <><span>{String(page + 1).padStart(2, '0')} / {String(chapters.length).padStart(2, '0')}</span><i/>{story[0]}</> : <><span className="veg-mark"/>100% veg<i/>South Indian</>}
           </div>
           {story ? <h1>{story[1]}<br/><em>{story[2]}</em></h1> :
           <h1>Homestyle<br/>meals at <em className="amount">{money(kitchen.price)}
@@ -302,7 +339,7 @@ export function HomeHero({ day }) {
           <button className="text-button" onClick={() => spin(null)}><ArrowLeft size={15}/>Back to intro</button>
         </div>}
       </div>
-      <Plate day={day} selected={selected} events={events} choose={id => spin(id)} home/>
+      <Plate day={day} selected={selected} events={events} choose={spin} home/>
     </div>
   </section>
 }

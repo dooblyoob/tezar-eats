@@ -2,11 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { kitchen, kitchenDate, menuIndex, nextDate, menu, money, spots, destination, quote, thaliItems, extras } from '../src/menuData.js'
 
-test('each day has seven selectable dishes and service details', () => {
+test('all 62 dishes have their own description, ingredients and service details', () => {
   assert.equal(new Set(menu.map(day => day.day)).size, 7)
-  assert.equal(spots.length, 7)
+  assert.deepEqual(menu.map(d => d.dishes.length), [9, 9, 8, 8, 10, 8, 10])
   for (const day of menu) {
-    for (const id of spots) {
+    assert.deepEqual(day.spots, spots.filter(id => day[id]))
+    assert.equal(new Set(day.dishes.map(id => day[id].note)).size, day.dishes.length)
+    assert.equal(day.dishes.includes('bonus'), Boolean(day.sweet))
+    assert.ok(day.dishes.includes('chapatis') && day.dishes.includes('gravy'))
+    for (const id of day.spots) {
       const item = day[id]
       for (const field of ['name', 'short', 'art', 'note', 'ingredients']) {
         assert.ok(item[field]?.trim(), [day.day, id, field].join(' '))
@@ -19,18 +23,25 @@ test('each day has seven selectable dishes and service details', () => {
 
 test('the menu keeps the midweek substitutions and both sweet days', () => {
   assert.equal(menu[2].broth.name, 'Boondi Raita')
-  assert.equal(menu[2].sides.name, 'Appalam & Lemon Pickle')
-  assert.equal(menu[3].crisp, 'fryums')
-  assert.equal(menu[4].scoop, 'lemon')
-  assert.equal(menu[6].scoop, 'puli')
+  assert.equal(menu[2].curd, undefined)
+  assert.equal(menu[2].pickle.name, 'Lemon Pickle')
+  assert.equal(menu[3].gravy.name, 'Chana Masala')
+  assert.equal(menu[3].chapatis.name, 'Soft Tawa Chapatis')
+  assert.equal(menu[3].crisp.art, 'fryums')
+  assert.equal(menu[4].scoop.art, 'lemon')
+  assert.equal(menu[6].scoop.art, 'puli')
   assert.deepEqual(menu.filter(day => day.sweet).map(day => day.bonus.art), ['kesari', 'payasam'])
 })
 
-test('five selectable courses and the right sides are shown every day', () => {
+test('order summaries keep five courses including gravy for either preference', () => {
   for (const day of menu) {
     assert.deepEqual(thaliItems(day).map(d => d.id), ['rice','main','broth','veg','bread'])
     assert.ok(thaliItems(day).every(d => d.name && d.art))
-    assert.ok(extras(day).includes(day.sides.name))
+    for (const id of ['curd','crisp','pickle']) {
+      if (day[id]) assert.ok(extras(day).includes(day[id].short))
+    }
+    assert.equal(thaliItems(day, true)[4].name, day.gravy.name)
+    assert.equal(thaliItems(day)[4].name, '2 Chapatis + ' + day.gravy.name)
     if (day.sweet) assert.ok(extras(day).includes(day.sweet.name))
     assert.ok(thaliItems(day, true)[0].name.includes('extra'))
     assert.ok(!thaliItems(day, true)[4].name.includes('Chapatis'))

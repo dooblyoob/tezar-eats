@@ -480,13 +480,12 @@ a:hover svg.lucide,.text-button:hover svg {
 .plate {
   position: absolute;
   inset: 0;
-  --angle: 0deg;
   touch-action: none;
   user-select: none;
   border-radius: 50%;
   cursor: grab;
   outline: none;
-  filter: drop-shadow(0 2.4cqw 1.8cqw #4d3c1e41) drop-shadow(0 .6cqw .45cqw #37240946);
+  box-shadow: 0 2.4cqw 3.6cqw #4d3c1e41, 0 .6cqw .9cqw #37240946;
 }
 
 .plate * {
@@ -500,8 +499,21 @@ a:hover svg.lucide,.text-button:hover svg {
 }
 
 .rotor {
-  transform: rotate(var(--angle));
   will-change: transform;
+}
+
+.plate-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border-radius: 50%;
+  background: var(--paper) url(/mark.svg) center / 25% no-repeat;
+  pointer-events: none;
+}
+
+.plate-preview ~ .steel,
+.plate-preview ~ .dish-layout .food-layer {
+  opacity: 0;
 }
 
 .steel,.bowl {
@@ -543,7 +555,7 @@ a:hover svg.lucide,.text-button:hover svg {
   border-radius: 50%;
 }
 
-.dish,.extra {
+.dish {
   position: absolute;
   width: var(--d);
   aspect-ratio: 1;
@@ -556,7 +568,7 @@ a:hover svg.lucide,.text-button:hover svg {
   z-index: 3;
 }
 
-.dish>*:not(.tip),.extra>* {
+.dish>* {
   pointer-events: none;
 }
 
@@ -585,50 +597,44 @@ a:hover svg.lucide,.text-button:hover svg {
   z-index: 2;
 }
 
-.dish.bread {
+.dish.chapatis {
   --x: 26%;
   --y: 66%;
   --d: 40%;
   z-index: 1;
 }
 
-.dish.sides {
+.dish.curd {
   --x: 81.5%;
   --y: 51.5%;
   --d: 21.6%;
 }
 
-.dish.sides.only-crisp {
-  --x: 78%;
-  --y: 57%;
-  --d: 29%;
-}
-
-.gravy {
+.dish.gravy {
   --x: 48%;
   --y: 81.1%;
   --d: 22.5%;
 }
 
-.crisp {
+.dish.crisp {
   --x: 69%;
   --y: 73%;
   --d: 28%;
   z-index: 2;
 }
 
-.pickle {
+.dish.pickle {
   --x: 62.7%;
   --y: 62.7%;
   --d: 11.5%;
   z-index: 4;
 }
 
-.pickle.Lemon {
+.art-pickle.Lemon {
   filter: hue-rotate(25deg);
 }
 
-.pickle.Garlic {
+.art-pickle.Garlic {
   filter: brightness(.93);
   rotate: 0deg;
 }
@@ -641,25 +647,50 @@ a:hover svg.lucide,.text-button:hover svg {
 }
 
 .dish.sweet {
-  --x: 70%;
+  --x: 69.5%;
   --y: 78%;
-  --d: 17%;
+  --d: 16%;
+}
+
+.dish.scoop {
+  --x: 63%;
+  --y: 58%;
+  --d: 16%;
+  z-index: 5;
 }
 
 .dish-layout:has(.sweet) .crisp {
-  --y: 70%;
-  --x: 76%;
+  --x: 80%;
+  --y: 69%;
+  --d: 17%;
 }
 
-.dish-layout:not(:has(.crisp,.only-crisp)) .sides {
+.dish-layout:has(.pickle) .crisp {
+  --x: 72%;
+  --y: 75%;
+  --d: 21%;
+}
+
+.dish-layout:not(:has(.curd)) .crisp {
+  --x: 79%;
+  --y: 56%;
+  --d: 28%;
+}
+
+.dish-layout:not(:has(.crisp)) .curd {
   --x: 74%;
   --y: 62%;
   --d: 27%;
 }
 
-.dish-layout:not(:has(.crisp,.only-crisp)) .pickle {
+.dish-layout:not(:has(.crisp)) .pickle {
   --x: 62.5%;
   --y: 78%;
+}
+
+.upright {
+  position: absolute;
+  inset: 0;
 }
 
 .food-layer,.bowl {
@@ -670,7 +701,7 @@ a:hover svg.lucide,.text-button:hover svg {
   border-radius: 50%;
 }
 
-.food-layer,.extra {
+.food-layer {
   transition: scale .26s ease,filter .26s,translate .26s;
 }
 
@@ -695,19 +726,12 @@ a:hover svg.lucide,.text-button:hover svg {
   box-shadow: inset 0 .4cqw .7cqw #1c0c02b0,0 0 0 1px #2b1b0859;
 }
 
-.art-chapati,.art-rice,.art-pickle,.art-appalam,.scoop,.art-fryums {
+.art-chapati,.art-rice,.art-pickle,.art-appalam,.art-lemon,.art-puli,.art-fryums {
   filter: drop-shadow(.2cqw .85cqw .8cqw #1c110796);
 }
 
 .art-chapati {
   transform: rotate(-96deg) scale(1.08);
-}
-
-.scoop {
-  position: absolute;
-  bottom: 0;
-  right: -14%;
-  width: 50%;
 }
 
 .pin {
@@ -721,9 +745,16 @@ a:hover svg.lucide,.text-button:hover svg {
   border-radius: 50%;
   color: var(--forest);
   background: #fffef5;
-  transform: translate(-50%,-50%) rotate(calc(-1 * var(--angle)));
+  transform: translate(-50%,-50%);
   box-shadow: 0 0 0 5px #ffffff50,0 2px 6px #28231355;
   transition: background .25s,color .25s;
+}
+
+.dish:is(.pickle,.scoop,.sweet) .pin {
+  width: clamp(20px,4cqw,28px);
+}
+.dish:is(.scoop,.crisp,.pickle,.chapatis,.rice)[aria-pressed=true] .pin {
+  box-shadow: 0 0 0 3px #ffca3a;
 }
 
 .pin svg {
@@ -737,7 +768,7 @@ a:hover svg.lucide,.text-button:hover svg {
   left: 51%;
 }
 
-.bread .pin {
+.chapatis .pin {
   top: 45%;
   left: 44%;
 }
@@ -748,7 +779,7 @@ a:hover svg.lucide,.text-button:hover svg {
   left: 50%;
   pointer-events: none;
   opacity: 0;
-  transform: translate(-50%,-50%) rotate(calc(-1 * var(--angle))) translateY(-7cqw);
+  transform: translate(-50%,-50%) translateY(-7cqw);
 }
 
 .tip {
@@ -772,7 +803,7 @@ a:hover svg.lucide,.text-button:hover svg {
   filter: blur(3px);
 }
 
-.steam path {
+.dish:is(:hover,:focus-visible) .steam path {
   animation: steam 1.6s linear infinite;
 }
 
@@ -807,7 +838,7 @@ a:hover svg.lucide,.text-button:hover svg {
   justify-content: center;
   gap: 4%;
   flex-direction: column;
-  transform: rotate(calc(12deg - var(--angle)));
+  transform: rotate(12deg);
   filter: drop-shadow(0 .7cqw .5cqw #2d160341);
   color: #2c2d15;
 }
@@ -835,6 +866,10 @@ a:hover svg.lucide,.text-button:hover svg {
   box-shadow: 0 0 0 3px white;
 }
 
+.dish.price-spot[aria-pressed=true] .seal {
+  outline: 3px solid white;
+  border-radius: 50%;
+}
 .dish[aria-pressed=true] .bowl {
   outline: .48cqw solid #ffca3a;
   outline-offset: .35cqw;
@@ -851,18 +886,18 @@ a:hover svg.lucide,.text-button:hover svg {
 }
 
 @media(hover:hover) {
-  .plate:not(.dragging) .dish:hover {
+  .plate:not(.dragging,.spinning) .dish:hover {
     z-index: 8;
   }
-  .plate:not(.dragging) .dish:hover .food-layer,.extra:hover,.bread:hover~.gravy,.sides:hover~.crisp,.sides:hover~.pickle {
+  .plate:not(.dragging,.spinning) .dish:hover .food-layer {
     scale: 1.055;
     translate: 0 -.55cqw;
     filter: drop-shadow(0 0 1.65cqw #ffd15cbb);
   }
-  .plate:not(.dragging) .dish:hover :is(.tip,.steam) {
+  .plate:not(.dragging,.spinning) .dish:hover :is(.tip,.steam) {
     opacity: 1;
   }
-  .plate:not(.dragging) .dish:hover .pin {
+  .plate:not(.dragging,.spinning) .dish:hover .pin {
     background: var(--forest);
     color: white;
   }
@@ -873,7 +908,7 @@ a:hover svg.lucide,.text-button:hover svg {
   transition: none;
 }
 
-.plate.dragging :is(.tip,.steam) {
+.plate:is(.dragging,.spinning) :is(.tip,.steam) {
   opacity: 0;
 }
 

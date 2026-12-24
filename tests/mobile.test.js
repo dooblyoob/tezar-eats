@@ -37,8 +37,11 @@ test('Every plate has independent descriptions, markers and selectors for all it
       notes.add(line1 + ' ' + line2)
     }
     assert.equal(notes.size, bowls.length)
-    assert.ok(bowls.some((row) => row[2] === 'bread'))
-    assert.ok(bowls.some((row) => row[2] === site[idx].bread.art))
+    const webDay = site[idx]
+    assert.equal(webDay.dishes.length, bowls.length)
+    assert.equal(webDay.chapatis.art, 'chapati')
+    assert.equal(bowls[webDay.dishes.indexOf('chapatis')][2], 'bread')
+    assert.equal(bowls[webDay.dishes.indexOf('gravy')][2], webDay.gravy.art)
   }
 })
 test('All seven service days support only today’s order button, including when browsing past days', () => {

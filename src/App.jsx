@@ -1,10 +1,14 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react'
-import { ShoppingBag, Menu, X, ArrowUpRight, ArrowRight, Leaf, Sprout, Truck, CookingPot, HandCoins, Soup,
+import { ShoppingBag, Menu, X, Play, ArrowUpRight, ArrowRight, Leaf, Sprout, Truck, CookingPot, HandCoins, Soup,
   Store, Route, CalendarDays, CheckCheck, MessageCircle, ChevronDown, ShieldCheck, Sun, Moon, Timer, Bike, PackageCheck } from 'lucide-react'
 import { kitchen, menu, menuIndex, money, nav, menuNav, thaliItems, extras } from './menuData.js'
 import Brand from './Brand.jsx'
 import { Explore, Food, HomeHero } from './Thali.jsx'
 import Order from './Order.jsx'
+import kitchenVideo from '../mobile/media/menu.mp4'
+import scooter from '../mobile/media/ev1.jpg'
+import cooktop from '../mobile/media/cooktop.jpg'
+import thali from '../mobile/media/plate3.webp'
 
 const unitPrice = money(kitchen.price)
 function Header({ order, onMenu }) {
@@ -161,17 +165,50 @@ function Footer({ order, onMenu }) {
   </div></footer>
 }
 
-const brands = [['story', 'Tezar Eats'], ['tezar-ev', 'Tezar EV'], ['tezar-electric', 'Tezar Electric']]
-const familyPage = route => brands.some(([id]) => id === route)
+const brands = [
+  { id: 'story', name: 'Tezar Eats', image: thali, alt: 'Vegetarian thali on a banana leaf' },
+  { id: 'tezar-ev', name: 'Tezar EV', image: scooter, alt: 'Tezar electric scooter' },
+  { id: 'tezar-electric', name: 'Tezar Electric', image: cooktop, alt: 'Tezar infrared cooktop' },
+]
+const familyPage = route => brands.some(({ id }) => id === route)
+
+function KitchenFilm() {
+  const ref = useRef(null)
+  const [started, setStarted] = useState(false)
+  const [failed, setFailed] = useState(false)
+  function play() {
+    setStarted(true)
+    ref.current.play().then(() => ref.current?.focus({ preventScroll: true }))
+      .catch(() => setStarted(false))
+  }
+  return <>
+    <video ref={ref} src={kitchenVideo} poster="./food/kitchen.webp" controls={started}
+      aria-label="Silent kitchen preview. Sambar pours into a steel bowl, then a thali spins."
+      playsInline muted preload="none" onError={() => setFailed(true)}
+      onEnded={() => { ref.current.load(); setStarted(false) }}/>
+    {!started && !failed &&
+      <button type="button" className="play-film" onClick={play} aria-label="Play the kitchen video">
+        <Play size={19} fill="currentColor" /> Inside our kitchen
+      </button>}
+    {failed && <a className="play-film" href={kitchenVideo}>Open kitchen video</a>}
+  </>
+}
 
 function Story({ route }) {
-  const current = familyPage(route) ? route : 'story'
+  const brand = brands.find(({ id }) => id === route) || brands[0]
+  const current = brand.id
   return <section className="section wrap about grid md:grid-cols-2 items-center" id="story">
-    <div className="photo"><img src="./food/kitchen.webp" width="1536" height="1024" alt="Fresh drumstick sambar being ladled into a steel katori" /></div>
+    <div className={'photo ' + current}>
+      {current === 'story' ? <KitchenFilm/> : <img src={brand.image} alt={brand.alt}/>}
+    </div>
     <div>
       <div className="eyebrow"><Sprout size={18}/>The Tezar family</div>
       <div className="family-links flex" role="group" aria-label="Our brands">
-        {brands.map(([id, name]) => <a href={'#' + id} key={id} aria-current={current === id ? 'page' : undefined}>{name}</a>)}
+        {brands.map(({ id, name, image }) => <a href={'#' + id} key={id}
+          aria-current={current === id ? 'page' : undefined}>
+          <span className={'brand-image ' + id}><img src={image} loading="lazy" alt=""/></span>
+          {name}
+        </a>)}
       </div>
       <div aria-live="polite">
         {current === 'story' && <>
@@ -188,8 +225,8 @@ function Story({ route }) {
         </>}
         {current === 'tezar-electric' && <>
           <h2>Tezar Electric</h2>
-          <p>Tezar Electric is coming soon to the Tezar app. In the meantime, you can read about Tezar’s beginnings and the team’s work in electric mobility.</p>
-          <a className="text-button" href="https://tezarelectric.com/our-story/" rel="noreferrer" target="_blank">Read the Tezar story <ArrowUpRight size={18}/></a>
+          <p>The Tezar Electric infrared cooktop is part of the family too. See the product listing for cookware, controls and specifications.</p>
+          <a className="text-button" href="https://www.amazon.in/dp/B0HM86LXL3" rel="noreferrer" target="_blank">View the cooktop <ArrowUpRight size={18}/></a>
         </>}
       </div>
     </div>
@@ -245,7 +282,7 @@ export default function App() {
         <WeeklyMenu index={index} pick={explore} />
         <BulkOrders order={showOrder}/><Reviews/>
       </> : <>
-        <HomeHero day={menu[today]} />
+        <HomeHero key={today} day={menu[today]} />
         <div className="perks"><div className="wrap grid grid-cols-2 md:grid-cols-4">
           {[[Leaf,'100% vegetarian'],[CookingPot,'Cooked fresh daily'],[Truck,'Local delivery'],[CheckCheck,'No hidden fees']].map(([Icon, text]) =>
             <div className="flex items-center justify-center gap-3" key={text}><Icon size={26} strokeWidth={1.65}/>{text}</div>)}

@@ -34,6 +34,8 @@ const pack = {
   veg: ['From the morning market', 'We buy vegetables each morning for that day’s orders. Rotating the vegetables lets us use each fresh batch and reduce kitchen waste.'],
   rice: ['Hot from the steamer', 'We steam rice in small batches for each route and pack it minutes before dispatch. The gravy travels separately so the grains stay fluffy.'],
   bread: ['Straight off the tawa', 'We wrap the chapatis together while they’re warm, just before dispatch. The gravy goes into a separate heat-sealed cup.'],
+  crisp: ['A dry pouch for the crunch', 'We seal this side in its own dry pouch, away from the steam from the rice and gravies.'],
+  pickle: ['Add a little at a time', 'The pickle comes separately so you can mix as much as you like into your rice.'],
   cold: ['Cool, crisp and separate', 'We seal chilled sides separately from the hot food. Crispy sides travel in a dry, moisture-lock pouch that stays closed until you eat.'],
   extra: ['A sweet finish at no extra cost', 'The kitchen portions the sweet into a separate lidded cup. It’s part of the daily meal price, with no extra charge.'],
   meal: ['One price for everyone', 'Each thali is ' + money(kitchen.price) + ', including packing. The preview adds one ' + money(kitchen.demoDeliveryFee) + ' example delivery fee for the whole order.'],
@@ -45,19 +47,25 @@ const sambar = (name, art, note, ingredients) =>
 const rasam = (name, art, note, ingredients) => dish(name, art, note, ingredients, 'rasam')
 const veg = (name, art, note, ingredients) =>
   dish(name, art, note, ingredients, 'veg')
-const bread = (name, art, note, ingredients) =>
-  dish('2 Chapatis + ' + name, art,
-    'Hand-rolled chapatis puff on a hot tawa. ' + note, 'Whole wheat, ' + ingredients, 'bread', 'Chapatis + ' + name)
+const gravy = (name, art, note, ingredients) => dish(name, art, note, ingredients, 'liquid')
+const chapatis = dish('Soft Tawa Chapatis', 'chapati',
+  'Two whole-wheat chapatis, rolled by hand and cooked on the tawa until lightly blistered.',
+  'Whole wheat flour, water', 'bread', 'Chapatis')
 const rice = dish('Steamed Sona Masoori Rice', 'rice',
   'We rinse the grains and steam them in small batches for a soft, fluffy mound that soaks up every spoonful of sambar.',
   'Sona Masoori rice, filtered water', 'rice', 'Steamed Rice')
 const tomato = rasam('Tomato Rasam', 'tomato',
   'Ripe tomatoes simmer with tamarind and hand-pounded spices. A quick curry leaf tempering finishes this light, tangy broth.',
   'Tomato, tamarind, pepper, coriander, cumin')
-const curd = (side, ingredients) => dish('Curd, ' + side, 'curd',
-  'We set thick curd overnight and pair it with ' + ingredients + '.', 'Milk, live curd culture, ' + ingredients,
-  'cold', 'Curd & Sides')
-const mango = curd('Appalam & Mango Pickle', 'urad dal appalam, raw mango pickle')
+const curd = dish('Thick Curd', 'curd',
+  'Cool, plain curd with a gentle tang. Try a spoonful with the last of your steamed rice.',
+  'Milk, live curd culture', 'cold', 'Curd')
+const appalam = dish('Crisp Appalam', 'appalam',
+  'A thin urad dal wafer with little blisters that crackle when you break it into your rice.',
+  'Urad dal, salt, oil', 'crisp', 'Appalam')
+const pickle = (name, note, ingredients) => dish(name + ' Pickle', 'pickle', note, ingredients, 'pickle')
+const mango = pickle('Mango', 'Tart pieces of raw mango with mustard and chilli. Mix a little into the curd rice.',
+  'Raw mango, mustard, chilli')
 const sweet = (name, art, note, ingredients) =>
   dish(name, art, note, ingredients, 'extra')
 
@@ -71,9 +79,9 @@ const week = [
     veg: veg('Beans & Carrot Poriyal', 'beans',
       'Finely chopped vegetables are tossed in a little cold-pressed oil, then finished with freshly grated coconut.',
       'Green beans, carrot, coconut, mustard seeds'),
-    rice, bread: bread('Veg Kurma', 'kurma', 'The kurma gets its creamy texture from a fresh coconut paste.',
+    rice, gravy: gravy('Veg Kurma', 'kurma', 'The kurma gets its creamy texture from a fresh coconut paste.',
       'carrot, green peas, coconut, fennel'),
-    sides: mango, crisp: 'appalam', pickle: 'Mango',
+    curd, crisp: appalam, pickle: mango,
   },
   {
     day: 'Tuesday',
@@ -83,12 +91,12 @@ const week = [
       'Black pepper, cumin, tamarind, curry leaves'),
     veg: veg('Cabbage-Coconut Palya', 'cabbage', 'We quickly sauté ribbons of cabbage to keep their bite, then fold in fresh coconut.',
       'Cabbage, coconut, split urad dal, curry leaves'),
-    rice, bread: bread('Aloo Masala', 'aloo', 'Soft potatoes and sweet onions simmer with ginger and turmeric.',
+    rice, gravy: gravy('Aloo Masala', 'aloo', 'Soft potatoes and sweet onions simmer with ginger and turmeric.',
       'potato, onion, ginger, turmeric'),
-    sides: dish('Majjige, Appalam & Garlic Pickle', 'majjige',
-      'We whisk fresh curd with roasted cumin and coriander. A crunchy appalam and tangy garlic pickle round out the meal.',
-      'Buttermilk, cumin, coriander, urad dal, garlic', 'cold', 'Majjige & Sides'),
-    crisp: 'appalam', pickle: 'Garlic',
+    curd: dish('Spiced Buttermilk', 'majjige', 'We whisk curd until light with roasted cumin and a handful of chopped coriander.',
+      'Curd, cumin, coriander', 'cold', 'Majjige'),
+    crisp: appalam, pickle: pickle('Garlic', 'Garlic cloves in a tangy chilli and mustard pickle. A little goes a long way.',
+      'Garlic, chilli, mustard'),
   },
   {
     day: 'Wednesday',
@@ -99,11 +107,10 @@ const week = [
     veg: veg('Vendakkai Fry', 'okra', 'We slice okra into thin rounds and slowly pan-roast it with a dusting of chilli until the edges turn crisp.',
       'Okra, chilli, curry leaves, mustard seeds'),
     rice: { ...rice, note: 'A smaller scoop of plain, fluffy rice balances the rich spices of the Bisibele Bath.' },
-    bread: bread('Dal Tadka', 'dal', 'Yellow dal gets a final sizzling spoonful of garlic, cumin and chilli.',
+    gravy: gravy('Dal Tadka', 'dal', 'Yellow dal gets a final sizzling spoonful of garlic, cumin and chilli.',
       'toor dal, garlic, cumin, chilli'),
-    sides: dish('Appalam & Lemon Pickle', 'appalam', 'A blistered lentil wafer and a spoonful of sharp lemon pickle bring crunch and tang.',
-      'Urad dal, lemon, chilli, fenugreek', 'cold'),
-    crisp: 'appalam', pickle: 'Lemon',
+    crisp: appalam, pickle: pickle('Lemon', 'Soft pieces of lemon in a tangy pickle with chilli and fenugreek.',
+      'Lemon, chilli, fenugreek'),
   },
   {
     day: 'Thursday',
@@ -113,9 +120,10 @@ const week = [
       'Garlic, pepper, tomato, tamarind, curry leaves'),
     veg: veg('Beetroot-Coconut Poriyal', 'beet', 'Small cubes of beetroot steam in their own juices before we add a generous pinch of coconut.',
       'Beetroot, coconut, mustard seeds, green chilli'),
-    rice, bread: bread('Chana Masala', 'chana', 'Overnight-soaked chickpeas simmer in a spiced onion and tomato gravy.',
+    rice, gravy: gravy('Chana Masala', 'chana', 'Overnight-soaked chickpeas simmer in a spiced onion and tomato gravy.',
       'chickpeas, onion, tomato, ginger'),
-    sides: curd('Fryums', 'crispy rice fryums'), crisp: 'fryums',
+    curd, crisp: dish('Crisp Fryums', 'fryums', 'These light, crunchy rice wheels pair well with the cool curd and the warm kuzhambu.',
+      'Rice, salt, oil', 'crisp', 'Fryums'),
   },
   {
     day: 'Friday', special: 'Special',
@@ -124,10 +132,10 @@ const week = [
     broth: tomato,
     veg: veg('Vazhakkai Roast', 'banana', 'Slices of raw banana roast on a wide tawa until golden, with curry leaves and a light coating of masala.',
       'Raw banana, chilli, turmeric, curry leaves'),
-    rice: dish('Steamed Rice + Lemon Rice', 'rice', 'A sunny scoop of lemon rice sits beside plain Sona Masoori. We add fresh lemon juice after the rice cools slightly.',
-      'Rice, lemon, peanuts, turmeric, curry leaves', 'rice', 'Rice + Lemon Rice'), scoop: 'lemon',
-    bread: bread('Peas Kurma', 'peas', 'Tender green peas simmer in a light coconut and fennel gravy.', 'peas, coconut, fennel, onion'),
-    sides: curd('Appalam', 'a crisp urad dal appalam'), crisp: 'appalam',
+    rice, scoop: dish('Lemon Rice', 'lemon', 'A small scoop of turmeric rice with peanuts, mustard seeds and fresh lemon juice.',
+      'Rice, lemon, peanuts, mustard, turmeric, curry leaves', 'rice'),
+    gravy: gravy('Peas Kurma', 'peas', 'Tender green peas simmer in a light coconut and fennel gravy.', 'peas, coconut, fennel, onion'),
+    curd, crisp: appalam,
     sweet: sweet('Mini Rava Kesari', 'kesari', 'We toast rava in ghee, stir until silky and finish each little portion with roasted cashews.',
       'Semolina, ghee, sugar, cashews, cardamom'),
   },
@@ -139,9 +147,9 @@ const week = [
       'Cumin, coriander, tomato, tamarind'),
     veg: veg('Kovakkai Fry', 'ivy', 'We slice ivy gourds lengthwise, then roast them in small batches with chilli and coconut.',
       'Ivy gourd, dry chilli, coconut, mustard seeds'),
-    rice, bread: bread('Homestyle Rajma', 'rajma', 'Kidney beans cook slowly in a rich tomato gravy until creamy.',
+    rice, gravy: gravy('Homestyle Rajma', 'rajma', 'Kidney beans cook slowly in a rich tomato gravy until creamy.',
       'kidney beans, tomato, ginger, onion'),
-    sides: curd('Mango Pickle', 'tangy raw mango pickle'), pickle: 'Mango',
+    curd, pickle: mango,
   },
   {
     day: 'Sunday', special: 'Feast',
@@ -151,23 +159,25 @@ const week = [
       'Black pepper, garlic, tamarind, coriander'),
     veg: veg('Potato Podimas', 'potato', 'Steamed potatoes are crumbled by hand, tossed with a mustard seed tempering and finished with lemon.',
       'Potato, turmeric, coconut, mustard seeds, lemon'),
-    rice: dish('Steamed Rice + Puliyogare', 'rice', 'A small serving of tamarind rice, roasted peanuts and curry leaves accompanies the plain Sona Masoori.',
-      'Rice, tamarind, peanuts, sesame, curry leaves', 'rice', 'Rice + Puliyogare'), scoop: 'puli',
-    bread: bread('Rich Veg Gravy', 'rich', 'Mixed vegetables simmer in a thick tomato and cashew sauce.',
+    rice, scoop: dish('Puliyogare', 'puli', 'A scoop of tangy tamarind rice with roasted peanuts, sesame seeds and curry leaves.',
+      'Rice, tamarind, peanuts, sesame, curry leaves', 'rice'),
+    gravy: gravy('Rich Veg Gravy', 'rich', 'Mixed vegetables simmer in a thick tomato and cashew sauce.',
       'carrot, beans, peas, tomato, cashews'),
-    sides: curd('Appalam', 'a crisp urad dal appalam'), crisp: 'appalam',
+    curd, crisp: appalam,
     sweet: sweet('Mini Semiya Payasam', 'payasam', 'Roasted vermicelli simmers in milk with cardamom. A few toasted cashews and raisins finish the cup.',
       'Milk, wheat vermicelli, cardamom, cashews, raisins'),
   },
 ]
-export const spots = ['main', 'broth', 'veg', 'rice', 'bread', 'sides', 'bonus']
+// The plate and thumbnail list share one ID per dish. The price seal is separate.
+export const spots = ['main', 'broth', 'veg', 'rice', 'chapatis', 'gravy', 'curd', 'crisp', 'pickle', 'scoop', 'bonus']
 export const menu = week.map(day => {
-  const entry = { ...day, bonus: day.sweet || dish(money(kitchen.price) + ' Complete Meals', 'meal',
+  const entry = { ...day, chapatis, bonus: day.sweet || dish(money(kitchen.price) + ' Complete Meals', 'meal',
     'Our ' + day.day + ' thali pairs ' + day.main.name + ' and ' + day.broth.name + ' with rice, a vegetable dish, chapatis, gravy and sides.',
-    day.rice.short + ', wheat, vegetables, dal, dairy', 'meal', 'Complete Meals') }
-  for (const spot of spots) {
-    const nutrition = kitchen.nutrition[day.day + '.' + spot]
-    entry[spot] = { ...entry[spot], nutrition }
+    rice.short + ', wheat, vegetables, dal, dairy', 'meal', 'Complete Meals') }
+  entry.spots = spots.filter(id => entry[id])
+  entry.dishes = entry.spots.filter(id => entry[id].art !== 'meal')
+  for (const id of entry.spots) {
+    entry[id] = { ...entry[id], nutrition: kitchen.nutrition[day.day + '.' + id] }
   }
   return entry
 })
@@ -190,16 +200,20 @@ export function nextDate(index, today = kitchenDate()) {
 }
 
 export function thaliItems(day, fullRice = false) {
-  const bread = day.bread.name.replace(/^2 Chapatis \+ /, '')
+  // Keep the existing five-line summary for the weekly list and order review.
+  const riceName = day.scoop ? 'Rice + ' + day.scoop.name : day.rice.short
   return [
-    { id: 'rice', name: day.rice.short + (fullRice ? ' (extra)' : ''), art: 'rice' },
+    { id: 'rice', name: riceName + (fullRice ? ' (extra)' : ''), art: 'rice' },
     ...['main', 'broth', 'veg'].map(id => ({ id, name: day[id].name, art: day[id].art })),
-    { id: 'bread', name: fullRice ? bread : day.bread.name, art: fullRice ? day.bread.art : 'chapati' },
+    { id: 'bread', name: (fullRice ? '' : '2 Chapatis + ') + day.gravy.name, art: fullRice ? day.gravy.art : 'chapati' },
   ]
 }
 
 export function extras(day) {
-  return [day.sides.name, day.sweet?.name].filter(Boolean).join(' · ')
+  const sides = [day.curd?.short, day.crisp?.short, day.pickle?.name].filter(Boolean)
+  const name = sides.length === 3 ? sides[0] + ', ' + sides[1] + ' & ' + sides[2] :
+    sides.join(day.curd ? ', ' : ' & ')
+  return [name, day.sweet?.name].filter(Boolean).join(' · ')
 }
 
 export function quote(quantity, preview = true) {
