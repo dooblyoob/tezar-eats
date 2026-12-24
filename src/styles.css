@@ -506,9 +506,17 @@ a:hover svg.lucide,.text-button:hover svg {
   position: absolute;
   inset: 0;
   width: 100%;
+  height: 100%;
   border-radius: 50%;
-  background: var(--paper) url(/mark.svg) center / 25% no-repeat;
   pointer-events: none;
+}
+
+.plate[aria-busy=true] .plate-preview {
+  background: var(--paper) url(/mark.svg) center / cover no-repeat;
+}
+
+.plate[aria-busy=true] .dish-layout {
+  visibility: hidden;
 }
 
 .plate-preview ~ .steel,

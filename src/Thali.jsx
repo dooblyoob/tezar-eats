@@ -122,15 +122,18 @@ function DishButton({ id, day, selected, choose }) {
 
 function Plate({ day, selected, choose, events, home }) {
   const preview = usePlatePreview(day)
+  const [previewLoaded, setPreviewLoaded] = useState(false)
+  const loading = Boolean(preview && !previewLoaded)
   return <div className="showcase">
     <div className="plate-wrap">
       <Food art="curry" className="curry-sprig" />
       <Food art="chilli" className="chilli-one" />
       <Food art="chilli" className="chilli-two" />
       <span className="spices" aria-hidden="true" />
-      <div className="plate" {...events} role="group" aria-label={day.day + ' thali. Choose a dish for details.'}>
+      <div className="plate" {...events} role="group" aria-busy={loading} aria-label={day.day + ' thali. Choose a dish for details.'}>
         <div className="rotor">
-          {preview && <img className="plate-preview" src={preview} fetchpriority="high" alt=""/>}
+          {preview && <img className="plate-preview" src={preview} fetchpriority="high" alt=""
+            onLoad={() => setPreviewLoaded(true)} onError={() => setPreviewLoaded(true)} />}
           <div className="steel"><div className="well"><Food art="leaf" /></div></div>
           <div key={day.day} className="dish-layout">
             {day.spots.map(id => <DishButton key={id} id={id} day={day} selected={selected} choose={choose}/>)}
